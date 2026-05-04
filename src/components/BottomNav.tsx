@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/AuthContext";
+
+export default function BottomNav() {
+  const pathname = usePathname();
+  const { currentUser } = useAuth();
+
+  // Ne pas afficher sur la page de connexion ou si non connecté
+  if (pathname === '/login' || !currentUser) return null;
+
+  return (
+    <nav className="bottom-nav">
+      <Link href="/" className={`bottom-nav-item ${pathname === '/' ? 'active' : ''}`}>
+        <span className="icon">📊</span>
+        <span>Accueil</span>
+      </Link>
+      
+      <Link href="/agenda" className={`bottom-nav-item ${pathname === '/agenda' ? 'active' : ''}`}>
+        <span className="icon">📅</span>
+        <span>Agenda</span>
+      </Link>
+      
+      <Link href="/finances" className={`bottom-nav-item ${pathname === '/finances' ? 'active' : ''}`}>
+        <span className="icon">💰</span>
+        <span>Budget</span>
+      </Link>
+      
+      <Link href="/taches" className={`bottom-nav-item ${pathname === '/taches' ? 'active' : ''}`}>
+        <span className="icon">✅</span>
+        <span>Tâches</span>
+      </Link>
+      
+      <Link href="/boite-a-idees" className={`bottom-nav-item ${pathname === '/boite-a-idees' ? 'active' : ''}`}>
+        <span className="icon">💡</span>
+        <span>Idées</span>
+      </Link>
+    </nav>
+  );
+}

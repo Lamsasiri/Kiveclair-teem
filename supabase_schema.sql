@@ -243,3 +243,41 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+-- ==========================================
+-- NOUVELLES TABLES : PROPOSITIONS & COMMENTAIRES
+-- ==========================================
+
+-- Table: propositions (Boîte à idées)
+CREATE TABLE public.propositions (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  titre text NOT NULL,
+  description text NOT NULL,
+  statut text DEFAULT 'en attente', -- en attente, approuvée, rejetée
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+-- Table: comments (Commentaires pour propositions et tâches)
+CREATE TABLE public.comments (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  entity_type text NOT NULL, -- 'proposition' ou 'task'
+  entity_id uuid NOT NULL, -- L'ID de la proposition ou de la tâche
+  content text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id),
+  CONSTRAINT valid_entity_type CHECK (entity_type IN ('proposition', 'task'))
+);
+
+-- Activer RLS
+ALTER TABLE public.propositions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
+
+-- Propositions : Tout utilisateur authentifié peut lire, insérer et modifier (ses propres ou tout si admin, mais faisons simple pour le moment : CRUD pour tous les authentifiés)
+CREATE POLICY "Propositions: CRUD pour tous" 
+ON public.propositions FOR ALL USING (auth.role() = 'authenticated');
+
+-- Comments : Tout utilisateur authentifié peut lire et insérer
+CREATE POLICY "Comments: CRUD pour tous" 
+ON public.comments FOR ALL USING (auth.role() = 'authenticated');
+

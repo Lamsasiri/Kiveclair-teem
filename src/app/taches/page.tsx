@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
+import CommentsModal from "@/components/CommentsModal";
 
 type Task = {
   id: string; // uuid
@@ -18,6 +19,7 @@ export default function TachesPage() {
   const { currentUser } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [commentingTask, setCommentingTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -82,9 +84,17 @@ export default function TachesPage() {
           {task.titre}
         </h4>
         <p>{task.detail}</p>
-        <div className="kanban-card-footer">
-          <span className="kanban-assignee">{task.responsable}</span>
-          <span className={`kanban-deadline ${task.urgent ? 'urgent' : ''}`}>{task.deadline}</span>
+        <div className="kanban-card-footer" style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+          <div>
+            <span className="kanban-assignee">{task.responsable}</span>
+            <span className={`kanban-deadline ${task.urgent ? 'urgent' : ''}`}>{task.deadline}</span>
+          </div>
+          <button 
+            onClick={(e) => { e.stopPropagation(); setCommentingTask(task); }}
+            style={{ background: 'transparent', border: '1px solid var(--border-light)', borderRadius: '4px', padding: '0.2rem 0.5rem', fontSize: '0.75rem', cursor: 'pointer', color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+          >
+            💬 Discuter
+          </button>
         </div>
       </div>
     );
@@ -203,6 +213,18 @@ export default function TachesPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Comments Modal */}
+      {commentingTask && (
+        <CommentsModal 
+          isOpen={!!commentingTask}
+          onClose={() => setCommentingTask(null)}
+          entityId={commentingTask.id}
+          entityType="task"
+          title={commentingTask.titre}
+          description={commentingTask.detail}
+        />
       )}
     </div>
   );

@@ -1,4 +1,42 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
+import CommentsModal from "@/components/CommentsModal";
+
+type Proposition = {
+  id: string;
+  titre: string;
+  description: string;
+  statut: string;
+  created_at: string;
+  profiles: {
+    name: string;
+    initials: string;
+  };
+};
+
 export default function Home() {
+  const [latestProp, setLatestProp] = useState<Proposition | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    fetchLatestProposition();
+  }, []);
+
+  const fetchLatestProposition = async () => {
+    const { data } = await supabase
+      .from('propositions')
+      .select(`id, titre, description, statut, created_at, profiles(name, initials)`)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+    
+    if (data) {
+      setLatestProp(data as unknown as Proposition);
+    }
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -16,7 +54,7 @@ export default function Home() {
           <p className="stat-detail">🤖 Pôle Intelligence Artificielle</p>
         </div>
 
-        <div className="stat-card success animate-in">
+        <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
           <p className="stat-label">Solde HRF</p>
           <p className="stat-value">$4,250</p>
           <div className="progress-bar">
@@ -25,13 +63,50 @@ export default function Home() {
           <p className="stat-detail">65% du budget restant</p>
         </div>
 
-        <div className="stat-card info animate-in">
-          <p className="stat-label">Meetups réalisés</p>
-          <p className="stat-value">4</p>
-          <p className="stat-detail">sur 48 prévus en 2026</p>
+        {/* NOUVEAU WIDGET : Dernière Proposition */}
+        <div 
+          className="stat-card animate-in" 
+          style={{ 
+            animationDelay: '0.2s', 
+            cursor: 'pointer',
+            border: '1px solid var(--primary-light)',
+            background: 'linear-gradient(to bottom right, #ffffff, #f8fafc)'
+          }}
+          onClick={() => { if (latestProp) setIsModalOpen(true); }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <p className="stat-label">💡 Dernière Idée</p>
+            {latestProp && (
+              <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>
+                {latestProp.statut.toUpperCase()}
+              </span>
+            )}
+          </div>
+          
+          {latestProp ? (
+            <>
+              <p className="stat-value" style={{ fontSize: '1.1rem', marginTop: '0.5rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {latestProp.titre}
+              </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
+                <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.5rem', fontWeight: 'bold' }}>
+                  {latestProp.profiles?.initials || '?'}
+                </div>
+                <p className="stat-detail" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                  <span>Par {latestProp.profiles?.name.split(' ')[0]}</span>
+                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>💬 Discuter</span>
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="stat-value" style={{ fontSize: '1rem', marginTop: '0.5rem', color: 'var(--secondary)' }}>Aucune idée</p>
+              <p className="stat-detail">Soyez le premier à proposer !</p>
+            </>
+          )}
         </div>
 
-        <div className="stat-card danger animate-in">
+        <div className="stat-card danger animate-in" style={{ animationDelay: '0.3s' }}>
           <p className="stat-label">Tâches urgentes</p>
           <p className="stat-value">2</p>
           <p className="stat-detail">à compléter ce mois</p>
@@ -121,6 +196,20 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {latestProp && (
+        <CommentsModal 
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          entityId={latestProp.id}
+          entityType="proposition"
+          title={latestProp.titre}
+          description={latestProp.description}
+          authorName={latestProp.profiles?.name}
+          authorInitials={latestProp.profiles?.initials}
+        />
+      )}
     </div>
   );
 }
+

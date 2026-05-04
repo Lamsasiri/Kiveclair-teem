@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ClientProvider from "./ClientProvider";
 import Sidebar from "@/components/Sidebar";
+import BottomNav from "@/components/BottomNav";
+import type { Viewport } from 'next';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -19,6 +21,13 @@ export const metadata: Metadata = {
   description: "Portail interne de gestion pour l'équipe Kiveclair",
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -33,6 +42,7 @@ export default function RootLayout({
             <main className="main-content">
               {children}
             </main>
+            <BottomNav />
           </div>
         </ClientProvider>
       </body>

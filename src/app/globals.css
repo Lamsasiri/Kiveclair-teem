@@ -749,3 +749,139 @@ tbody tr:hover {
 .login-form .form-group {
   margin-bottom: 1.5rem;
 }
+
+/* ============================================
+   MOBILE RESPONSIVE (App-like UI / iOS Style)
+   ============================================ */
+
+@media (max-width: 768px) {
+  /* Layout global */
+  .layout-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    display: none; /* Masquer la sidebar sur mobile */
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 1.5rem 1rem 6rem 1rem; /* Padding bottom pour la BottomNav */
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  /* Bottom Navigation Bar (iOS Style) */
+  .bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 1000;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 1rem;
+    padding-bottom: env(safe-area-inset-bottom, 15px); /* Support encoche iPhone */
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    color: var(--secondary);
+    font-size: 0.65rem;
+    font-weight: 600;
+    width: 20%;
+    height: 100%;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .bottom-nav-item .icon {
+    font-size: 1.25rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .bottom-nav-item.active {
+    color: var(--primary);
+  }
+
+  /* Grilles : Empilement vertical */
+  .stat-grid {
+    grid-template-columns: 1fr; /* Une seule colonne */
+    gap: 1rem;
+  }
+
+  .kanban-board {
+    grid-template-columns: 1fr; /* Une seule colonne */
+    gap: 1.5rem;
+  }
+
+  .kanban-column {
+    min-height: auto;
+    padding: 0.75rem;
+  }
+
+  /* Formulaires et Cartes */
+  .card {
+    padding: 1rem;
+  }
+
+  /* Split columns (Tableau de bord, Boite à idées, etc.) */
+  div[style*="grid-template-columns: 1.5fr 1fr"],
+  div[style*="grid-template-columns: 1fr 2fr"],
+  div[style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* Bottom Sheet Modals (iOS Style) */
+  .modal-overlay {
+    align-items: flex-end; /* Coller en bas */
+    padding: 0;
+  }
+
+  .modal-content, 
+  div[style*="max-height: 90vh"][style*="max-width: 600px"] /* CommentsModal fallback */ {
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 24px 24px 0 0 !important; /* Arrondis en haut seulement */
+    margin: 0;
+    max-height: 85vh !important;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+    animation: slideUpMobile 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  @keyframes slideUpMobile {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  /* Boutons touch-friendly */
+  .btn, .form-input, .form-select {
+    height: 48px; /* Plus facile à cliquer sur mobile */
+    font-size: 1rem;
+  }
+}
+
+.bottom-nav {
+  display: none; /* Masqué sur Desktop */
+}
+
