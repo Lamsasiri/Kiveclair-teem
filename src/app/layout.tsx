@@ -4,6 +4,7 @@ import "./globals.css";
 import ClientProvider from "./ClientProvider";
 import Sidebar from "@/components/Sidebar";
 import BottomNav from "@/components/BottomNav";
+import MobileHeader from "@/components/TopNav";
 import type { Viewport } from 'next';
 
 const geistSans = Geist({
@@ -39,6 +40,7 @@ export default function RootLayout({
         <ClientProvider>
           <div className="layout-container">
             <Sidebar />
+            <MobileHeader />
             <main className="main-content">
               {children}
             </main>

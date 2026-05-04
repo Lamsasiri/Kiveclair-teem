@@ -122,26 +122,6 @@ export default function AgendaPage() {
         )}
       </div>
 
-      <div className="stat-grid">
-        <div className="stat-card accent animate-in">
-          <p className="stat-label">Semaine 1</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🟠 Bitcoin</p>
-        </div>
-        <div className="stat-card info animate-in">
-          <p className="stat-label">Semaine 2</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🤖 IA</p>
-        </div>
-        <div className="stat-card success animate-in">
-          <p className="stat-label">Semaine 3</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🐧 Logiciel Libre</p>
-        </div>
-        <div className="stat-card animate-in" style={{ position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #a855f7, #c084fc)' }}></div>
-          <p className="stat-label">Semaine 4</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🚀 Entrepreneuriat</p>
-        </div>
-      </div>
-
       <div className="card animate-in">
         <div className="card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -179,12 +159,12 @@ export default function AgendaPage() {
                       style={{ cursor: canEditAgenda ? 'pointer' : 'default', background: ev.statut === 'event' ? 'var(--accent-glow)' : undefined }}
                       title={canEditAgenda ? "Cliquez pour modifier" : ""}
                     >
-                      <td style={{ fontWeight: 600 }}>{ev.date_str}</td>
-                      <td><span className={`badge ${pole.badge}`}>{pole.label}</span></td>
-                      <td>{ev.sujet || '—'}</td>
-                      <td>{ev.intervenant}</td>
-                      <td>{ev.lieu}</td>
-                      <td>{getStatusLabel(ev.statut)}</td>
+                      <td data-label="Date" style={{ fontWeight: 600 }}>{ev.date_str}</td>
+                      <td data-label="Pôle"><span className={`badge ${pole.badge}`}>{pole.label}</span></td>
+                      <td data-label="Sujet">{ev.sujet || '—'}</td>
+                      <td data-label="Intervenant">{ev.intervenant}</td>
+                      <td data-label="Lieu">{ev.lieu}</td>
+                      <td data-label="Statut">{getStatusLabel(ev.statut)}</td>
                     </tr>
                   );
                 })}
@@ -197,6 +177,28 @@ export default function AgendaPage() {
           </div>
         )}
       </div>
+
+      <div className="stat-grid" style={{ marginTop: '2rem' }}>
+        <div className="stat-card accent animate-in">
+          <p className="stat-label">Semaine 1</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🟠 Bitcoin</p>
+        </div>
+        <div className="stat-card info animate-in">
+          <p className="stat-label">Semaine 2</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🤖 IA</p>
+        </div>
+        <div className="stat-card success animate-in">
+          <p className="stat-label">Semaine 3</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🐧 Logiciel Libre</p>
+        </div>
+        <div className="stat-card animate-in" style={{ position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #a855f7, #c084fc)' }}></div>
+          <p className="stat-label">Semaine 4</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🚀 Entrepreneuriat</p>
+        </div>
+      </div>
+
+
 
       {editingEvent && canEditAgenda && (
         <div className="modal-overlay" onClick={() => setEditingEvent(null)}>

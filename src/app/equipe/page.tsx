@@ -110,14 +110,13 @@ export default function EquipePage() {
       </div>
 
       <div className="card animate-in" style={{ animationDelay: '0.3s' }}>
-        <div className="card-header">
+        <div className="card-header" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '1rem' }}>
           <div>
-            <span className="card-title">Coffre-fort Partagé (Accès)</span>
-            <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', marginTop: '0.25rem', textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
-              Accès opérationnels restreints selon votre pôle d&apos;activité (Filtré par RLS Supabase).
+            <span className="card-title">COFFRE-FORT PARTAGÉ</span>
+            <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginTop: '0.5rem' }}>
+              Accès restreints selon votre pôle d'activité.
             </p>
           </div>
-          {/* Seul Fénelon et Gloire peuvent ajouter des accès dans le coffre */}
           {['fenelon', 'gloire'].includes(currentUser.role) && (
             <button className="btn btn-secondary" onClick={() => setIsAddingVault(true)} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}>+ Ajouter un accès</button>
           )}
@@ -139,10 +138,10 @@ export default function EquipePage() {
               <tbody>
                 {vaultItems.map(item => (
                   <tr key={item.id}>
-                    <td style={{ fontWeight: 600 }}>{item.name}</td>
-                    <td><span className="badge" style={{ background: 'var(--border-light)', color: 'var(--secondary)' }}>{item.type}</span></td>
-                    <td style={{ fontFamily: 'monospace' }}>{item.username}</td>
-                    <td style={{ textAlign: 'right' }}>
+                    <td data-label="Service" style={{ fontWeight: 600 }}>{item.name}</td>
+                    <td data-label="Catégorie"><span className="badge" style={{ background: 'var(--border-light)', color: 'var(--secondary)' }}>{item.type}</span></td>
+                    <td data-label="Identifiant" style={{ fontFamily: 'monospace' }}>{item.username}</td>
+                    <td data-label="Action" style={{ textAlign: 'right' }}>
                       <button 
                         onClick={() => handleCopyPassword(item.id, item.password)}
                         className={`btn ${copiedId === item.id ? 'btn-primary' : 'btn-ghost'}`}
@@ -206,7 +205,7 @@ export default function EquipePage() {
                 <div className="form-group" style={{ marginTop: '1rem' }}>
                   <label>Rôles autorisés à voir cet accès</label>
                   <p style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.75rem' }}>
-                    Le RLS Supabase masquera automatiquement ce mot de passe pour les autres.
+                    Le système masquera automatiquement ce mot de passe pour les autres membres.
                   </p>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>

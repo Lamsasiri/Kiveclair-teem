@@ -140,10 +140,8 @@ export default function FinancesPage() {
             <div className="card-header">
               <span className="card-title">Stratégie de couverture</span>
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-              Pour éviter l&apos;impact de la volatilité de Bitcoin sur nos opérations, 
-              nous effectuons un <strong>Swap vers USDT</strong> pour couvrir 2 mois de budget.
-              <em>(Nouveau swap configurable dans le profil de Mosengo ou Fénelon)</em>
+            <p style={{ color: 'var(--secondary)', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+              Pour éviter l'impact de la volatilité de Bitcoin sur nos opérations, nous effectuons un <strong>Swap vers USDT</strong> pour couvrir 2 mois de budget.
             </p>
 
             <h4 style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>

@@ -19,6 +19,7 @@ type Proposition = {
 export default function Home() {
   const [latestProp, setLatestProp] = useState<Proposition | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
 
   useEffect(() => {
     fetchLatestProposition();
@@ -48,8 +49,17 @@ export default function Home() {
 
       {/* Stat Cards Row */}
       <div className="stat-grid">
-        <div className="stat-card accent animate-in">
-          <p className="stat-label">Prochain meetup</p>
+        <div 
+          className="stat-card accent animate-in" 
+          onClick={() => setIsMeetupModalOpen(true)}
+          style={{ cursor: 'pointer', border: '1px solid var(--border)', transition: 'all 0.2s' }}
+          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent)'}
+          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <p className="stat-label">Prochain meetup</p>
+            <span style={{ fontSize: '0.8rem' }}>ℹ️</span>
+          </div>
           <p className="stat-value" style={{ fontSize: '1.5rem' }}>10 Mai</p>
           <p className="stat-detail">🤖 Pôle Intelligence Artificielle</p>
         </div>
@@ -114,9 +124,9 @@ export default function Home() {
       </div>
 
       {/* Two column layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '1.25rem' }}>
+      <div className="page-grid">
         
-        {/* Upcoming events */}
+        {/* Agenda Section */}
         <div className="card animate-in">
           <div className="card-header">
             <span className="card-title">Prochains Samedis</span>
@@ -132,28 +142,28 @@ export default function Home() {
             </thead>
             <tbody>
               <tr>
-                <td style={{ fontWeight: 600 }}>10 Mai</td>
-                <td><span className="badge ia">🤖 IA</span></td>
-                <td>Automatisation des processus</td>
-                <td>Evan M.</td>
+                <td data-label="Date" style={{ fontWeight: 600 }}>10 Mai</td>
+                <td data-label="Pôle"><span className="badge ia">🤖 IA</span></td>
+                <td data-label="Sujet">Automatisation des processus</td>
+                <td data-label="Speaker">Evan M.</td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600 }}>17 Mai</td>
-                <td><span className="badge bitcoin">🟠 Bitcoin</span></td>
-                <td>Lightning pour les marchands</td>
-                <td>Fénelon L.</td>
+                <td data-label="Date" style={{ fontWeight: 600 }}>17 Mai</td>
+                <td data-label="Pôle"><span className="badge bitcoin">🟠 Bitcoin</span></td>
+                <td data-label="Sujet">Lightning pour les marchands</td>
+                <td data-label="Speaker">Fénelon L.</td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600 }}>24 Mai</td>
-                <td><span className="badge libre">🐧 Libre</span></td>
-                <td>Alternatives à Microsoft Office</td>
-                <td>—</td>
+                <td data-label="Date" style={{ fontWeight: 600 }}>24 Mai</td>
+                <td data-label="Pôle"><span className="badge libre">🐧 Libre</span></td>
+                <td data-label="Sujet">Alternatives à Microsoft Office</td>
+                <td data-label="Speaker">—</td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600 }}>31 Mai</td>
-                <td><span className="badge business">🚀 Business</span></td>
-                <td>Lancer son projet numérique</td>
-                <td>—</td>
+                <td data-label="Date" style={{ fontWeight: 600 }}>31 Mai</td>
+                <td data-label="Pôle"><span className="badge business">🚀 Business</span></td>
+                <td data-label="Sujet">Lancer son projet numérique</td>
+                <td data-label="Speaker">—</td>
               </tr>
             </tbody>
           </table>
@@ -208,6 +218,38 @@ export default function Home() {
           authorName={latestProp.profiles?.name}
           authorInitials={latestProp.profiles?.initials}
         />
+      )}
+
+      {/* Modal Prochain Meetup */}
+      {isMeetupModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsMeetupModalOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Détails du Meetup</h3>
+              <button className="modal-close" onClick={() => setIsMeetupModalOpen(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div style={{ background: 'var(--surface-hover)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Date et Heure</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>Samedi 10 Mai, 14:00</p>
+                
+                <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Thématique</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>🤖 Intelligence Artificielle</p>
+                
+                <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Sujet du jour</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>Automatisation des processus en entreprise</p>
+                
+                <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Lieu</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>Genesis Coworking (Goma)</p>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setIsMeetupModalOpen(false)}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

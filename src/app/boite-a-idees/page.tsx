@@ -24,6 +24,7 @@ export default function BoiteAIdeesPage() {
   
   // Modal state
   const [selectedProp, setSelectedProp] = useState<Proposition | null>(null);
+  const [isNewIdeaModalOpen, setIsNewIdeaModalOpen] = useState(false);
 
   // Form state
   const [titre, setTitre] = useState("");
@@ -64,6 +65,7 @@ export default function BoiteAIdeesPage() {
     if (!error) {
       setTitre("");
       setDescription("");
+      setIsNewIdeaModalOpen(false);
       fetchPropositions();
     } else {
       alert("Erreur lors de la création de la proposition");
@@ -75,51 +77,19 @@ export default function BoiteAIdeesPage() {
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 className="page-title">Boîte à Idées</h1>
-          <p className="page-subtitle">Proposez et discutez des nouvelles initiatives pour Kiveclair</p>
+          <p className="page-subtitle">Proposez et discutez des nouvelles initiatives</p>
         </div>
+        <button className="btn btn-primary" onClick={() => setIsNewIdeaModalOpen(true)}>
+          + Nouvelle Idée
+        </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.25rem', alignItems: 'start' }}>
-        
-        {/* Formulaire d'ajout */}
-        <div className="card animate-in" style={{ position: 'sticky', top: '1.25rem' }}>
-          <div className="card-header">
-            <span className="card-title">Nouvelle proposition</span>
-          </div>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div className="form-group">
-              <label>Titre de l'idée</label>
-              <input 
-                type="text" 
-                className="form-input" 
-                placeholder="Ex: Organiser un hackathon Bitcoin"
-                value={titre}
-                onChange={e => setTitre(e.target.value)}
-                required 
-              />
-            </div>
-            <div className="form-group">
-              <label>Description détaillée</label>
-              <textarea 
-                className="form-input" 
-                placeholder="Décrivez votre idée, les avantages pour l'ASBL, le budget estimé..."
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                rows={5}
-                required 
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting} style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}>
-              {isSubmitting ? 'Envoi en cours...' : 'Soumettre l\'idée'}
-            </button>
-          </form>
-        </div>
-
+      <div>
         {/* Liste des propositions */}
-        <div className="card animate-in" style={{ animationDelay: '0.1s' }}>
+        <div className="card animate-in">
           <div className="card-header">
             <span className="card-title">Toutes les idées</span>
           </div>
@@ -179,6 +149,50 @@ export default function BoiteAIdeesPage() {
           )}
         </div>
       </div>
+
+      {isNewIdeaModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsNewIdeaModalOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Nouvelle proposition</h3>
+              <button className="modal-close" onClick={() => setIsNewIdeaModalOpen(false)}>×</button>
+            </div>
+            <form onSubmit={handleSubmit}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Titre de l'idée</label>
+                  <input 
+                    type="text" 
+                    className="form-input" 
+                    placeholder="Ex: Organiser un hackathon Bitcoin"
+                    value={titre}
+                    onChange={e => setTitre(e.target.value)}
+                    required 
+                    autoFocus
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Description détaillée</label>
+                  <textarea 
+                    className="form-input" 
+                    placeholder="Décrivez votre idée, les avantages pour l'ASBL, le budget estimé..."
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                    rows={3}
+                    required 
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setIsNewIdeaModalOpen(false)}>Annuler</button>
+                <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                  {isSubmitting ? 'Envoi...' : 'Soumettre l\'idée'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {selectedProp && (
         <CommentsModal 

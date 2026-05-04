@@ -505,7 +505,7 @@ tbody tr:hover {
   top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 1100; /* Toujours au-dessus de tout, y compris les menus mobiles */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -754,6 +754,11 @@ tbody tr:hover {
    MOBILE RESPONSIVE (App-like UI / iOS Style)
    ============================================ */
 
+/* Hide mobile elements on desktop */
+.bottom-nav, .mobile-header {
+  display: none;
+}
+
 @media (max-width: 768px) {
   /* Layout global */
   .layout-container {
@@ -764,9 +769,65 @@ tbody tr:hover {
     display: none; /* Masquer la sidebar sur mobile */
   }
 
+  /* Top Navigation Bar (iOS Style) */
+  .mobile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 900;
+    padding: env(safe-area-inset-top, 0px) 1.25rem 0 1.25rem;
+  }
+
+  .mobile-logo {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  
+  .mobile-logo span {
+    color: var(--accent);
+  }
+
+  .mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .mobile-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: var(--secondary);
+    font-size: 1.25rem;
+  }
+
+  .mobile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #f97316);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.7rem;
+    color: white;
+  }
+
   .main-content {
     margin-left: 0;
-    padding: 1.5rem 1rem 6rem 1rem; /* Padding bottom pour la BottomNav */
+    padding: calc(75px + env(safe-area-inset-top, 0px)) 1rem 6rem 1rem; /* Repousser le contenu sous le MobileHeader */
   }
 
   .page-header {
@@ -774,6 +835,14 @@ tbody tr:hover {
     align-items: flex-start;
     gap: 1rem;
     margin-bottom: 1.5rem;
+  }
+
+  .page-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .form-grid {
+    grid-template-columns: 1fr !important;
   }
 
   .page-title {
@@ -787,15 +856,15 @@ tbody tr:hover {
     bottom: 0;
     left: 0;
     right: 0;
-    height: 70px;
-    background: rgba(255, 255, 255, 0.85);
+    height: 65px;
+    background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-top: 1px solid rgba(0, 0, 0, 0.05);
-    z-index: 1000;
+    z-index: 900;
     justify-content: space-around;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 0.5rem;
     padding-bottom: env(safe-area-inset-bottom, 15px); /* Support encoche iPhone */
   }
 
@@ -804,11 +873,11 @@ tbody tr:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem;
+    gap: 0.15rem;
     color: var(--secondary);
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     font-weight: 600;
-    width: 20%;
+    width: 20%; /* Ajusté pour 5 éléments */
     height: 100%;
     text-decoration: none;
     transition: color 0.2s;
@@ -842,6 +911,55 @@ tbody tr:hover {
   /* Formulaires et Cartes */
   .card {
     padding: 1rem;
+    overflow: hidden; /* Prevent table overflow from breaking layout */
+  }
+
+  /* Responsive Tables (Card List Style) */
+  .table-wrapper {
+    overflow-x: visible;
+  }
+  
+  table, thead, tbody, th, td, tr {
+    display: block;
+  }
+  
+  thead {
+    display: none; /* Hide table headers on mobile */
+  }
+  
+  tbody tr {
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: var(--surface);
+  }
+  
+  tbody td {
+    padding: 0;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  tbody td::before {
+    content: attr(data-label); /* Requires adding data-label to td in components */
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--secondary);
+    margin-right: 1rem;
+  }
+  
+  tbody td:first-child {
+    font-size: 1.1rem;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
   }
 
   /* Split columns (Tableau de bord, Boite à idées, etc.) */
@@ -879,9 +997,5 @@ tbody tr:hover {
     height: 48px; /* Plus facile à cliquer sur mobile */
     font-size: 1rem;
   }
-}
-
-.bottom-nav {
-  display: none; /* Masqué sur Desktop */
 }
 

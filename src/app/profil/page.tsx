@@ -93,7 +93,7 @@ export default function ProfilPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.25rem', alignItems: 'start' }}>
+      <div className="page-grid">
 
         {/* Profile card */}
         <div className="card animate-in" style={{ textAlign: 'center' }}>
@@ -169,7 +169,7 @@ export default function ProfilPage() {
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="form-grid">
                   <div className="form-group">
                     <label>Budget Total Annuel (USD)</label>
                     <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => setBudgetAnnuel(e.target.value)} />
@@ -190,7 +190,8 @@ export default function ProfilPage() {
                     Utilisez cet outil pour enregistrer une conversion du Cold Wallet BTC vers le portefeuille opérationnel USDT.
                   </p>
                   <form 
-                    style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}
+                    className="form-grid"
+                    style={{ alignItems: 'end' }}
                     onSubmit={async (e) => {
                       e.preventDefault();
                       const target = e.target as any;
@@ -209,15 +210,15 @@ export default function ProfilPage() {
                       }
                     }}
                   >
-                    <div className="form-group" style={{ flex: 1 }}>
+                    <div className="form-group">
                       <label>Montant en BTC retiré</label>
                       <input type="text" name="btc" className="form-input" placeholder="Ex: 0.025" required />
                     </div>
-                    <div className="form-group" style={{ flex: 1 }}>
+                    <div className="form-group">
                       <label>Équivalent reçu en USDT</label>
                       <input type="text" name="usdt" className="form-input" placeholder="Ex: 1500" required />
                     </div>
-                    <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px' }}>Enregistrer le Swap</button>
+                    <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px', width: '100%', justifyContent: 'center' }}>Enregistrer le Swap</button>
                   </form>
                 </div>
 
@@ -234,12 +235,12 @@ export default function ProfilPage() {
                   <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textTransform: 'none', letterSpacing: 0 }}>Envoyer un lien magique à un nouveau membre</p>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}>
-                <div className="form-group" style={{ flex: 1 }}>
+              <div className="form-grid" style={{ alignItems: 'end' }}>
+                <div className="form-group">
                   <label>Adresse e-mail</label>
                   <input type="email" className="form-input" placeholder="nouveau@kiveclair.com" />
                 </div>
-                <div className="form-group" style={{ flex: 1 }}>
+                <div className="form-group">
                   <label>Pôle / Rôle</label>
                   <select className="form-select">
                     <option>Direction Média</option>
@@ -249,7 +250,7 @@ export default function ProfilPage() {
                     <option>Membre Actif</option>
                   </select>
                 </div>
-                <button className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px' }}>Envoyer Invitation</button>
+                <button className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px', width: '100%', justifyContent: 'center' }}>Envoyer Invitation</button>
               </div>
             </div>
           )}
