@@ -1,0 +1,241 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { supabase } from "@/lib/supabase";
+
+const TEAM = [
+  { initials: "FL", name: "Fénelon LAMSASIRI", role: "Direction Générale", color: "linear-gradient(135deg, #f59e0b, #f97316)" },
+  { initials: "GW", name: "Gloire WANZAVALERE", role: "Stratégie & Partenariats", color: "linear-gradient(135deg, #3b82f6, #6366f1)" },
+  { initials: "SM", name: "Stewart MUHINDO", role: "Direction Média & Programmation", color: "linear-gradient(135deg, #10b981, #14b8a6)" },
+  { initials: "MK", name: "Mosengo KIHAMBAMBUKA", role: "Finance", color: "linear-gradient(135deg, #ef4444, #f97316)" },
+  { initials: "EM", name: "Evan MUHINDO", role: "Lead Tech & Map BTC", color: "linear-gradient(135deg, #8b5cf6, #a855f7)" },
+];
+
+type VaultItem = {
+  id: string;
+  name: string;
+  username: string;
+  type: string;
+  password?: string;
+};
+
+export default function EquipePage() {
+  const { currentUser } = useAuth();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAddingVault, setIsAddingVault] = useState(false);
+
+  const fetchVault = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from('vault').select('*').order('name');
+    if (data) setVaultItems(data as VaultItem[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchVault();
+  }, []);
+
+  if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
+
+  const handleCopyPassword = (id: string, password?: string) => {
+    if (password) {
+      navigator.clipboard.writeText(password);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
+  };
+
+  const handleSaveVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = e.target as any;
+    const name = target.service.value;
+    const type = target.type.value;
+    const username = target.identifiant.value;
+    const password = target.password.value;
+    
+    // Récupérer les rôles cochés
+    const access_roles = [];
+    if (target.role_fenelon.checked) access_roles.push('fenelon');
+    if (target.role_gloire.checked) access_roles.push('gloire');
+    if (target.role_stewart.checked) access_roles.push('stewart');
+    if (target.role_mosengo.checked) access_roles.push('mosengo');
+    if (target.role_evan.checked) access_roles.push('evan');
+    
+    // Fénelon a toujours accès
+    if (!access_roles.includes('fenelon')) access_roles.push('fenelon');
+
+    const { error } = await supabase.from('vault').insert([{
+      name, type, username, password, access_roles
+    }]);
+
+    if (!error) {
+      setIsAddingVault(false);
+      fetchVault();
+    } else {
+      console.error(error);
+      alert("Erreur lors de l'enregistrement");
+    }
+  };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">L&apos;Équipe Kiveclair</h1>
+          <p className="page-subtitle">Membres de la direction et accès partagés</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '3rem' }}>
+        {TEAM.map((member) => (
+          <Link href="/profil" key={member.initials} style={{ textDecoration: 'none' }}>
+            <div className="card animate-in" style={{ cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', padding: '2rem 1rem' }}>
+              <div style={{
+                width: 64, height: 64, borderRadius: '50%',
+                background: member.color,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '1.25rem', fontWeight: 700, color: 'white',
+                margin: '0 auto 1rem',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              }}>{member.initials}</div>
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--primary)' }}>{member.name}</h3>
+              <p style={{ color: 'var(--secondary)', fontSize: '0.8rem' }}>{member.role}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      <div className="card animate-in" style={{ animationDelay: '0.3s' }}>
+        <div className="card-header">
+          <div>
+            <span className="card-title">Coffre-fort Partagé (Accès)</span>
+            <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', marginTop: '0.25rem', textTransform: 'none', letterSpacing: 0, fontWeight: 400 }}>
+              Accès opérationnels restreints selon votre pôle d&apos;activité (Filtré par RLS Supabase).
+            </p>
+          </div>
+          {/* Seul Fénelon et Gloire peuvent ajouter des accès dans le coffre */}
+          {['fenelon', 'gloire'].includes(currentUser.role) && (
+            <button className="btn btn-secondary" onClick={() => setIsAddingVault(true)} style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}>+ Ajouter un accès</button>
+          )}
+        </div>
+        
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--secondary)' }}>Ouverture du coffre-fort...</div>
+        ) : (
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Catégorie</th>
+                  <th>Identifiant</th>
+                  <th style={{ textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vaultItems.map(item => (
+                  <tr key={item.id}>
+                    <td style={{ fontWeight: 600 }}>{item.name}</td>
+                    <td><span className="badge" style={{ background: 'var(--border-light)', color: 'var(--secondary)' }}>{item.type}</span></td>
+                    <td style={{ fontFamily: 'monospace' }}>{item.username}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button 
+                        onClick={() => handleCopyPassword(item.id, item.password)}
+                        className={`btn ${copiedId === item.id ? 'btn-primary' : 'btn-ghost'}`}
+                        style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                      >
+                        {copiedId === item.id ? '✓ Copié' : '📋 Copier MDP'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {vaultItems.length === 0 && (
+                  <tr>
+                    <td colSpan={4} style={{ textAlign: 'center', color: 'var(--secondary)', padding: '2rem' }}>
+                      Aucun accès partagé pour votre rôle.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal d'ajout de mot de passe (Fénelon & Gloire) */}
+      {isAddingVault && ['fenelon', 'gloire'].includes(currentUser.role) && (
+        <div className="modal-overlay" onClick={() => setIsAddingVault(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Ajouter au Coffre-fort</h3>
+              <button className="modal-close" onClick={() => setIsAddingVault(false)}>×</button>
+            </div>
+            <form onSubmit={handleSaveVault}>
+              <div className="modal-body">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Nom du service (ex: Twitter)</label>
+                    <input type="text" name="service" className="form-input" required autoFocus />
+                  </div>
+                  <div className="form-group">
+                    <label>Catégorie</label>
+                    <select name="type" className="form-select">
+                      <option value="Social Media">Social Media</option>
+                      <option value="Email">Email</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Infrastructure">Infrastructure</option>
+                      <option value="Sécurité">Sécurité</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Identifiant / Email</label>
+                    <input type="text" name="identifiant" className="form-input" required />
+                  </div>
+                  <div className="form-group">
+                    <label>Mot de passe</label>
+                    <input type="text" name="password" className="form-input" required />
+                  </div>
+                </div>
+                
+                <div className="form-group" style={{ marginTop: '1rem' }}>
+                  <label>Rôles autorisés à voir cet accès</label>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.75rem' }}>
+                    Le RLS Supabase masquera automatiquement ce mot de passe pour les autres.
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" name="role_fenelon" defaultChecked disabled /> Fénelon (Admin)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" name="role_gloire" /> Gloire (Partenariats)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" name="role_stewart" /> Stewart (Média)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" name="role_mosengo" /> Mosengo (Finance)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input type="checkbox" name="role_evan" /> Evan (Tech)
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setIsAddingVault(false)}>Annuler</button>
+                <button type="submit" className="btn btn-primary">Enregistrer l'accès sécurisé</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

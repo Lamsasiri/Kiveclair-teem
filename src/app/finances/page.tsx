@@ -1,0 +1,272 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { supabase } from "@/lib/supabase";
+
+type Expense = {
+  id: string; // uuid
+  date_str: string;
+  description: string;
+  montant: string;
+  type: "debit" | "credit" | "swap";
+  categorie: string;
+  par: string;
+};
+
+type Swap = {
+  id: string;
+  date_str: string;
+  btc: string;
+  usdt: string;
+  par: string;
+};
+
+export default function FinancesPage() {
+  const { currentUser } = useAuth();
+  const [editingExp, setEditingExp] = useState<Expense | null>(null);
+  const [btcPrice, setBtcPrice] = useState<number | null>(null);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [swaps, setSwaps] = useState<Swap[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Solde fictif actuel en BTC
+  const treasuryBTC = 0.084;
+
+  useEffect(() => {
+    // Appel API Binance pour le prix du BTC en temps réel
+    fetch("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+      .then(res => res.json())
+      .then(data => {
+        setBtcPrice(parseFloat(data.price));
+      })
+      .catch(err => console.error("Erreur API Binance", err));
+      
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    const [txRes, swapsRes] = await Promise.all([
+      supabase.from('transactions').select('*').order('created_at', { ascending: false }),
+      supabase.from('swaps').select('*').order('created_at', { ascending: false })
+    ]);
+    
+    if (txRes.data) setExpenses(txRes.data as Expense[]);
+    if (swapsRes.data) setSwaps(swapsRes.data as Swap[]);
+    setLoading(false);
+  };
+
+  if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
+
+  const isMiniAdmin = currentUser.role === 'fenelon' || currentUser.role === 'mosengo';
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingExp || !currentUser) return;
+    
+    if (editingExp.id === "new") {
+      const { id, ...newExp } = editingExp;
+      await supabase.from('transactions').insert([{ ...newExp, created_by: currentUser.id }]);
+    } else {
+      await supabase.from('transactions').update(editingExp).eq('id', editingExp.id);
+    }
+    
+    setEditingExp(null);
+    fetchData();
+  };
+
+  const handleRowClick = (exp: Expense) => {
+    if (!isMiniAdmin) return;
+    setEditingExp(exp);
+  };
+
+  const totalSpent = expenses.reduce((acc, curr) => {
+    if (curr.type === 'debit') {
+      return acc + parseFloat(curr.montant.replace('$', '').trim() || "0");
+    }
+    return acc;
+  }, 0);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Finances & Trésorerie</h1>
+          <p className="page-subtitle">Gestion du portefeuille et des fonds opérationnels</p>
+        </div>
+        {isMiniAdmin && (
+          <button className="btn btn-primary" onClick={() => setEditingExp({ id: "new", date_str: "", description: "", montant: "", type: "debit", categorie: "Meetup", par: currentUser.name.split(' ')[0] })}>
+            + Saisir une transaction
+          </button>
+        )}
+      </div>
+
+      {/* Financial Strategy: BTC vs USDT */}
+      <div className="stat-grid">
+        <div className="stat-card accent animate-in" style={{ gridColumn: 'span 2', background: 'linear-gradient(135deg, #1e293b, #0f172a)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <p className="stat-label" style={{ color: '#94a3b8' }}>Trésorerie Principale (Cold Wallet)</p>
+              <p className="stat-value" style={{ color: 'white', fontSize: '2.5rem' }}>{treasuryBTC} ₿</p>
+              <p className="stat-detail" style={{ color: '#cbd5e1' }}>
+                {btcPrice ? `≈ $${(treasuryBTC * btcPrice).toLocaleString('en-US', {maximumFractionDigits: 2})} USD (Live via Binance)` : "Chargement API Binance..."}
+              </p>
+            </div>
+            <span className="badge bitcoin" style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}>₿ Bitcoin</span>
+          </div>
+        </div>
+
+        <div className="stat-card success animate-in">
+          <p className="stat-label">Fonds Opérationnel (Hot Wallet)</p>
+          <p className="stat-value">$1,165</p>
+          <p className="stat-detail">Stablecoin (USDT) pour 2 mois</p>
+        </div>
+
+        <div className="stat-card info animate-in">
+          <p className="stat-label">Dépenses Enregistrées</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${totalSpent}</p>
+          <p className="stat-detail">Total des débits</p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--secondary)' }}>Chargement...</div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.25rem' }}>
+          
+          {/* Strategy Card & Swap History */}
+          <div className="card animate-in" style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="card-header">
+              <span className="card-title">Stratégie de couverture</span>
+            </div>
+            <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+              Pour éviter l&apos;impact de la volatilité de Bitcoin sur nos opérations, 
+              nous effectuons un <strong>Swap vers USDT</strong> pour couvrir 2 mois de budget.
+              <em>(Nouveau swap configurable dans le profil de Mosengo ou Fénelon)</em>
+            </p>
+
+            <h4 style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Historique des Swaps
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {swaps.map(swap => (
+                <div key={swap.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'var(--bg)', borderRadius: 'var(--radius-sm)' }}>
+                  <div>
+                    <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>{swap.btc} → {swap.usdt}</p>
+                    <p style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Le {swap.date_str} par {swap.par}</p>
+                  </div>
+                  <span style={{ fontSize: '1rem' }}>🔄</span>
+                </div>
+              ))}
+              {swaps.length === 0 && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textAlign: 'center', padding: '1rem' }}>Aucun swap enregistré</p>
+              )}
+            </div>
+          </div>
+
+          {/* Transactions list */}
+          <div className="card animate-in">
+            <div className="card-header">
+              <span className="card-title">Registre des Transactions (USDT)</span>
+              {!isMiniAdmin && <span className="badge" style={{ fontSize: '0.65rem' }}>🔒 Lecture seule</span>}
+            </div>
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Montant</th>
+                    <th>Catégorie</th>
+                    <th>Par</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expenses.map(exp => (
+                    <tr
+                      key={exp.id}
+                      onClick={() => handleRowClick(exp)}
+                      style={{ cursor: isMiniAdmin ? 'pointer' : 'default' }}
+                      title={isMiniAdmin ? "Cliquez pour modifier" : ""}
+                    >
+                      <td>{exp.date_str}</td>
+                      <td>{exp.description}</td>
+                      <td style={{ color: exp.type === 'debit' ? 'var(--danger)' : 'var(--success)', fontWeight: 600 }}>
+                        {exp.type === 'debit' ? '-' : '+'}{exp.montant}
+                      </td>
+                      <td><span className="badge ia" style={{ fontSize: '0.7rem' }}>{exp.categorie}</span></td>
+                      <td>{exp.par}</td>
+                    </tr>
+                  ))}
+                  {expenses.length === 0 && (
+                    <tr>
+                      <td colSpan={5} style={{ textAlign: 'center', color: 'var(--secondary)' }}>Aucune transaction enregistrée</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      )}
+
+      {/* Edit Modal (Visible only for Mosengo/Fenelon) */}
+      {editingExp && isMiniAdmin && (
+        <div className="modal-overlay" onClick={() => setEditingExp(null)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{editingExp.id === "new" ? 'Nouvelle Transaction' : 'Éditer la Transaction'}</h3>
+              <button className="modal-close" onClick={() => setEditingExp(null)}>×</button>
+            </div>
+            <form onSubmit={handleSave}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Description</label>
+                  <input type="text" className="form-input" value={editingExp.description} onChange={e => setEditingExp({...editingExp, description: e.target.value})} autoFocus />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Montant (USDT)</label>
+                    <input type="text" className="form-input" value={editingExp.montant} onChange={e => setEditingExp({...editingExp, montant: e.target.value})} placeholder="Ex: $150" />
+                  </div>
+                  <div className="form-group">
+                    <label>Date</label>
+                    <input type="text" className="form-input" value={editingExp.date_str} onChange={e => setEditingExp({...editingExp, date_str: e.target.value})} placeholder="Ex: 10 Mai" />
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Type</label>
+                    <select className="form-select" value={editingExp.type} onChange={e => setEditingExp({...editingExp, type: e.target.value as any})}>
+                      <option value="debit">Dépense (-)</option>
+                      <option value="credit">Revenu (+)</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Catégorie</label>
+                    <input type="text" className="form-input" value={editingExp.categorie} onChange={e => setEditingExp({...editingExp, categorie: e.target.value})} />
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                {editingExp.id !== "new" && (
+                  <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
+                    await supabase.from('transactions').delete().eq('id', editingExp.id);
+                    setEditingExp(null);
+                    fetchData();
+                  }}>Supprimer</button>
+                )}
+                <div style={{ flex: 1 }}></div>
+                <button type="button" className="btn btn-ghost" onClick={() => setEditingExp(null)}>Annuler</button>
+                <button type="submit" className="btn btn-primary">Sauvegarder</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

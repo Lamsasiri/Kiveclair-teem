@@ -1,0 +1,261 @@
+"use client";
+
+import { useAuth } from "@/lib/AuthContext";
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
+
+type Document = {
+  id: string;
+  title: string;
+  file_path: string;
+  created_at: string;
+};
+
+export default function ProfilPage() {
+  const { currentUser } = useAuth();
+  
+  // Simulation de paramètres locaux
+  const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
+  const [remunerationPart, setRemunerationPart] = useState("25");
+
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) {
+      fetchDocuments();
+    }
+  }, [currentUser]);
+
+  const fetchDocuments = async () => {
+    const { data } = await supabase
+      .from('signed_documents')
+      .select('*')
+      .eq('created_by', currentUser?.id)
+      .order('created_at', { ascending: false });
+    
+    if (data) setDocuments(data as Document[]);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0 || !currentUser) return;
+    
+    const file = e.target.files[0];
+    setUploading(true);
+    
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${currentUser.id}/${fileName}`;
+    
+    // Upload to Storage
+    const { error: uploadError } = await supabase.storage
+      .from('documents')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      alert("Erreur lors de l'upload du fichier");
+      setUploading(false);
+      return;
+    }
+    
+    // Insert into DB
+    const title = file.name;
+    const { error: dbError } = await supabase
+      .from('signed_documents')
+      .insert([{ title, file_path: filePath, created_by: currentUser.id }]);
+      
+    if (!dbError) {
+      fetchDocuments();
+    }
+    
+    setUploading(false);
+  };
+
+  const handleDownload = async (filePath: string) => {
+    const { data, error } = await supabase.storage.from('documents').createSignedUrl(filePath, 60);
+    if (data) {
+      window.open(data.signedUrl, '_blank');
+    } else {
+      alert("Erreur lors du téléchargement");
+    }
+  };
+
+  if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
+
+  const isMiniAdmin = currentUser.role === 'fenelon' || currentUser.role === 'mosengo';
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Mon Profil</h1>
+          <p className="page-subtitle">Informations personnelles et documents signés</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.25rem', alignItems: 'start' }}>
+
+        {/* Profile card */}
+        <div className="card animate-in" style={{ textAlign: 'center' }}>
+          <div style={{
+            width: 80, height: 80, borderRadius: '50%',
+            background: 'linear-gradient(135deg, var(--accent), #f97316)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '1.75rem', fontWeight: 700, color: 'white',
+            margin: '0 auto 1rem',
+          }}>{currentUser.initials}</div>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>{currentUser.name}</h2>
+          <p style={{ color: 'var(--secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{currentUser.title}</p>
+
+          <div style={{ textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '0.5rem 0', borderBottom: '1px solid var(--border-light)' }}>
+              <span style={{ color: 'var(--secondary)' }}>Email</span>
+              <span style={{ fontWeight: 500 }}>{currentUser.email}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '0.5rem 0', borderBottom: '1px solid var(--border-light)' }}>
+              <span style={{ color: 'var(--secondary)' }}>Rôle</span>
+              <span style={{ fontWeight: 500 }}>{currentUser.title}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '0.5rem 0', borderBottom: '1px solid var(--border-light)' }}>
+              <span style={{ color: 'var(--secondary)' }}>Rémunération</span>
+              <span style={{ fontWeight: 500 }}>{remunerationPart}% — ${(parseInt(budgetAnnuel) * parseInt(remunerationPart) / 100).toFixed(0)}/an</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          
+          {/* Documents section */}
+          <div className="card animate-in" style={{ animationDelay: '0.1s' }}>
+            <div className="card-header">
+              <span className="card-title">Documents signés</span>
+              <label className="btn btn-primary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem', cursor: uploading ? 'wait' : 'pointer' }}>
+                {uploading ? 'Upload en cours...' : '+ Ajouter un document'}
+                <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} disabled={uploading} accept=".pdf,.doc,.docx" />
+              </label>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {documents.map(doc => (
+                <div key={doc.id} onClick={() => handleDownload(doc.file_path)} style={{
+                  display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1rem',
+                  borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)',
+                  cursor: 'pointer', transition: 'all 0.2s',
+                }}>
+                  <span style={{ fontSize: '1.5rem' }}>📄</span>
+                  <div style={{ flex: 1 }}>
+                    <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{doc.title}</p>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Ajouté le {new Date(doc.created_at).toLocaleDateString('fr-FR')} • Télécharger</p>
+                  </div>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 600 }}>✓ Signé</span>
+                </div>
+              ))}
+              {documents.length === 0 && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textAlign: 'center', padding: '1rem' }}>
+                  Aucun document enregistré.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Section Paramètres (Mini-Admin pour Fénelon & Mosengo) */}
+          {isMiniAdmin && (
+            <div className="card animate-in" style={{ animationDelay: '0.2s', borderLeft: '4px solid var(--info)' }}>
+              <div className="card-header">
+                <div>
+                  <span className="card-title">Paramètres de Gestion Finances</span>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textTransform: 'none', letterSpacing: 0 }}>Visible uniquement par Fénelon et Mosengo</p>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Budget Total Annuel (USD)</label>
+                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => setBudgetAnnuel(e.target.value)} />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Cette valeur s&apos;affiche sur la page Finances</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Fonds de Rémunération Annuel (USD)</label>
+                    <input type="number" className="form-input" value="15000" disabled />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Fixé selon le plan d&apos;action</span>
+                  </div>
+                </div>
+                
+                <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '0.5rem 0' }} />
+                
+                <div>
+                  <h4 style={{ fontSize: '0.9rem', marginBottom: '0.75rem', color: 'var(--primary)' }}>Couverture Volatilité (Swap)</h4>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '1rem' }}>
+                    Utilisez cet outil pour enregistrer une conversion du Cold Wallet BTC vers le portefeuille opérationnel USDT.
+                  </p>
+                  <form 
+                    style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const target = e.target as any;
+                      const btc = target.btc.value;
+                      const usdt = target.usdt.value;
+                      if (!btc || !usdt) return;
+                      
+                      const dateStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                      const { error } = await import('@/lib/supabase').then(m => m.supabase.from('swaps').insert([
+                        { btc: `${btc} ₿`, usdt: `$${usdt}`, par: currentUser.name.split(' ')[0], date_str: dateStr }
+                      ]));
+                      
+                      if (!error) {
+                        target.reset();
+                        alert("Swap enregistré avec succès !");
+                      }
+                    }}
+                  >
+                    <div className="form-group" style={{ flex: 1 }}>
+                      <label>Montant en BTC retiré</label>
+                      <input type="text" name="btc" className="form-input" placeholder="Ex: 0.025" required />
+                    </div>
+                    <div className="form-group" style={{ flex: 1 }}>
+                      <label>Équivalent reçu en USDT</label>
+                      <input type="text" name="usdt" className="form-input" placeholder="Ex: 1500" required />
+                    </div>
+                    <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px' }}>Enregistrer le Swap</button>
+                  </form>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* Section d'invitation (Réservé à Fénelon) */}
+          {currentUser.role === 'fenelon' && (
+            <div className="card animate-in" style={{ animationDelay: '0.3s', borderLeft: '4px solid var(--accent)' }}>
+              <div className="card-header">
+                <div>
+                  <span className="card-title">Inviter un Membre</span>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textTransform: 'none', letterSpacing: 0 }}>Envoyer un lien magique à un nouveau membre</p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}>
+                <div className="form-group" style={{ flex: 1 }}>
+                  <label>Adresse e-mail</label>
+                  <input type="email" className="form-input" placeholder="nouveau@kiveclair.com" />
+                </div>
+                <div className="form-group" style={{ flex: 1 }}>
+                  <label>Pôle / Rôle</label>
+                  <select className="form-select">
+                    <option>Direction Média</option>
+                    <option>Lead Tech</option>
+                    <option>Finance</option>
+                    <option>Partenariats</option>
+                    <option>Membre Actif</option>
+                  </select>
+                </div>
+                <button className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px' }}>Envoyer Invitation</button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}

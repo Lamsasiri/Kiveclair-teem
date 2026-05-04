@@ -1,66 +1,126 @@
-import Image from "next/image";
-import styles from "./page.module.css";
-
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Tableau de bord</h1>
+          <p className="page-subtitle">Vue d&apos;ensemble des opérations Kiveclair</p>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      {/* Stat Cards Row */}
+      <div className="stat-grid">
+        <div className="stat-card accent animate-in">
+          <p className="stat-label">Prochain meetup</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>10 Mai</p>
+          <p className="stat-detail">🤖 Pôle Intelligence Artificielle</p>
         </div>
-      </main>
+
+        <div className="stat-card success animate-in">
+          <p className="stat-label">Solde HRF</p>
+          <p className="stat-value">$4,250</p>
+          <div className="progress-bar">
+            <div className="progress-fill accent" style={{ width: '65%' }}></div>
+          </div>
+          <p className="stat-detail">65% du budget restant</p>
+        </div>
+
+        <div className="stat-card info animate-in">
+          <p className="stat-label">Meetups réalisés</p>
+          <p className="stat-value">4</p>
+          <p className="stat-detail">sur 48 prévus en 2026</p>
+        </div>
+
+        <div className="stat-card danger animate-in">
+          <p className="stat-label">Tâches urgentes</p>
+          <p className="stat-value">2</p>
+          <p className="stat-detail">à compléter ce mois</p>
+        </div>
+      </div>
+
+      {/* Two column layout */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '1.25rem' }}>
+        
+        {/* Upcoming events */}
+        <div className="card animate-in">
+          <div className="card-header">
+            <span className="card-title">Prochains Samedis</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Pôle</th>
+                <th>Sujet</th>
+                <th>Speaker</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ fontWeight: 600 }}>10 Mai</td>
+                <td><span className="badge ia">🤖 IA</span></td>
+                <td>Automatisation des processus</td>
+                <td>Evan M.</td>
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>17 Mai</td>
+                <td><span className="badge bitcoin">🟠 Bitcoin</span></td>
+                <td>Lightning pour les marchands</td>
+                <td>Fénelon L.</td>
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>24 Mai</td>
+                <td><span className="badge libre">🐧 Libre</span></td>
+                <td>Alternatives à Microsoft Office</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>31 Mai</td>
+                <td><span className="badge business">🚀 Business</span></td>
+                <td>Lancer son projet numérique</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Tasks overview */}
+        <div className="card animate-in">
+          <div className="card-header">
+            <span className="card-title">Tâches prioritaires</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#fef2f2' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#ef4444', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>URGENT</span>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>Rapport financier HRF</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Mosengo • 20 Mai</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#fffbeb' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#f59e0b', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>MOYEN</span>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>Contrats Bridge</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Gloire • 15 Mai</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#f0fdf4' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#10b981', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>FAIT</span>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 600, fontSize: '0.85rem', textDecoration: 'line-through', opacity: 0.6 }}>Lancement Podcast</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Stewart • 5 Mai</p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#f0fdf4' }}>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#10b981', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>FAIT</span>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontWeight: 600, fontSize: '0.85rem', textDecoration: 'line-through', opacity: 0.6 }}>Meetup Lancement V2</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Équipe • 25 Avril</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

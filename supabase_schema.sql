@@ -1,0 +1,245 @@
+-- Script SQL complet pour Kiveclair Teem
+
+-- 1. Activer l'extension pgcrypto pour générer des UUIDs
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ==========================================
+-- TABLES
+-- ==========================================
+
+-- Table: profiles (Gestion des rôles et informations utilisateurs)
+CREATE TABLE public.profiles (
+  id uuid REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
+  email text UNIQUE NOT NULL,
+  role text NOT NULL,
+  name text NOT NULL,
+  initials text NOT NULL,
+  title text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Table: events (Agenda)
+CREATE TABLE public.events (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  date_str text NOT NULL,
+  pole text NOT NULL,
+  sujet text,
+  intervenant text,
+  lieu text,
+  statut text DEFAULT 'tbd',
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+-- Table: tasks (Kanban)
+CREATE TABLE public.tasks (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  titre text NOT NULL,
+  detail text,
+  responsable text,
+  deadline text,
+  urgent boolean DEFAULT false,
+  statut text DEFAULT 'todo',
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+-- Table: transactions (Finances - Dépenses/Revenus)
+CREATE TABLE public.transactions (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  date_str text NOT NULL,
+  description text NOT NULL,
+  montant numeric NOT NULL,
+  type text NOT NULL, -- 'debit' ou 'credit'
+  categorie text,
+  par text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+-- Table: swaps (Historique des conversions BTC -> USDT)
+CREATE TABLE public.swaps (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  date_str text NOT NULL,
+  btc_amount numeric NOT NULL,
+  usdt_amount numeric NOT NULL,
+  par text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+-- Table: vault (Coffre-fort d'identifiants)
+CREATE TABLE public.vault (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text NOT NULL,
+  username text NOT NULL,
+  password text NOT NULL,
+  type text NOT NULL,
+  access_roles text[] NOT NULL, -- Tableau des rôles autorisés ex: {'fenelon', 'stewart'}
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Table: settings (Paramètres globaux gérés par Fénelon/Mosengo)
+CREATE TABLE public.settings (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  key text UNIQUE NOT NULL,
+  value text NOT NULL,
+  updated_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- ==========================================
+-- ROW LEVEL SECURITY (RLS)
+-- ==========================================
+
+-- Activer le RLS sur toutes les tables
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.swaps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vault ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
+
+-- ------------------------------------------
+-- POLICIES (Règles d'accès)
+-- ------------------------------------------
+
+-- Profils : Tout le monde peut lire les profils
+CREATE POLICY "Lecture des profils pour tous les utilisateurs authentifiés" 
+ON public.profiles FOR SELECT USING (auth.role() = 'authenticated');
+
+-- Tâches : Tout utilisateur authentifié peut lire, insérer, modifier, supprimer
+CREATE POLICY "Tâches: CRUD pour tous" 
+ON public.tasks FOR ALL USING (auth.role() = 'authenticated');
+
+-- Événements (Agenda) : Tout le monde peut lire.
+CREATE POLICY "Événements: Lecture pour tous" 
+ON public.events FOR SELECT USING (auth.role() = 'authenticated');
+
+-- Événements : Seuls fenelon, gloire, stewart peuvent modifier/insérer
+CREATE POLICY "Événements: Modification restreinte" 
+ON public.events FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'gloire', 'stewart'))
+);
+
+-- Transactions & Swaps : Tout le monde peut lire.
+CREATE POLICY "Finances: Lecture pour tous" 
+ON public.transactions FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Swaps: Lecture pour tous" 
+ON public.swaps FOR SELECT USING (auth.role() = 'authenticated');
+
+-- Transactions & Swaps : Seuls fenelon, mosengo peuvent modifier/insérer
+CREATE POLICY "Finances: Modification restreinte" 
+ON public.transactions FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'mosengo'))
+);
+CREATE POLICY "Swaps: Modification restreinte" 
+ON public.swaps FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'mosengo'))
+);
+
+-- Settings : Tout le monde lit, fenelon/mosengo modifient
+CREATE POLICY "Settings: Lecture pour tous" 
+ON public.settings FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Settings: Modification restreinte" 
+ON public.settings FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'mosengo'))
+);
+
+-- Coffre-fort (Vault) : Magie du RLS
+-- Un utilisateur ne peut lire une ligne que si son rôle est dans le tableau access_roles de cette ligne
+CREATE POLICY "Vault: Lecture restreinte aux rôles autorisés" 
+ON public.vault FOR SELECT USING (
+  EXISTS (
+    SELECT 1 FROM public.profiles 
+    WHERE id = auth.uid() AND role = ANY(public.vault.access_roles)
+  )
+);
+
+-- Vault : Seul Fénelon peut ajouter/modifier des accès
+CREATE POLICY "Vault: Modification master fenelon" 
+ON public.vault FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+
+-- ==========================================
+-- DONNÉES INITIALES (SEEDING)
+-- ==========================================
+
+-- Insertion des paramètres initiaux
+INSERT INTO public.settings (key, value) VALUES
+  ('budget_annuel_usd', '6530'),
+  ('remuneration_part', '25'),
+  ('fonds_remuneration_usd', '15000')
+ON CONFLICT (key) DO NOTHING;
+
+-- Insertion des accès partagés initiaux
+INSERT INTO public.vault (name, username, password, type, access_roles) VALUES
+  ('Kiveclair Info', 'contact@kiveclair.com', 'kiveclair123!', 'Email', ARRAY['fenelon', 'gloire']),
+  ('Kiveclair Goma', 'kiveclairgoma@gmail.com', 'goma123!', 'Email', ARRAY['fenelon', 'gloire', 'stewart', 'mosengo', 'evan']),
+  ('Bitwarden ASBL', 'Global Vault', 'bitwarden123!', 'Sécurité', ARRAY['fenelon', 'gloire', 'stewart', 'mosengo', 'evan']),
+  ('Hostinger', 'admin@kiveclair.com', 'hostinger123!', 'Infrastructure', ARRAY['fenelon', 'evan']),
+  ('Compte X (Twitter)', '@kiveclair', 'twitter123!', 'Social Media', ARRAY['fenelon', 'stewart']),
+  ('Page LinkedIn', 'Kiveclair', 'linkedin123!', 'Social Media', ARRAY['fenelon', 'stewart']),
+  ('Page Facebook', 'Kiveclair ASBL', 'facebook123!', 'Social Media', ARRAY['fenelon', 'stewart']),
+  ('Chaîne YouTube', 'Kiveclair', 'youtube123!', 'Social Media', ARRAY['fenelon', 'stewart']),
+  ('Tether Wallet (USDT)', 'Cold Storage Keys', 'tether123!', 'Finance', ARRAY['fenelon', 'mosengo']);
+
+-- ==========================================
+-- TRIGGERS POUR LA GESTION DES PROFILS
+-- ==========================================
+
+-- Création automatique d'un profil quand un utilisateur se connecte pour la première fois
+-- Note: Dans Supabase, auth.users contient l'email de l'utilisateur
+CREATE OR REPLACE FUNCTION public.handle_new_user() 
+RETURNS trigger AS $$
+DECLARE
+  assigned_role text;
+  assigned_name text;
+  assigned_initials text;
+  assigned_title text;
+BEGIN
+  -- Mapper l'email au rôle approprié
+  IF new.email = 'lamsasfenelon@gmail.com' THEN
+    assigned_role := 'fenelon';
+    assigned_name := 'Fénelon LAMSASIRI';
+    assigned_initials := 'FL';
+    assigned_title := 'Directeur Général';
+  ELSIF new.email = 'mosengokam@gmail.com' THEN
+    assigned_role := 'mosengo';
+    assigned_name := 'Mosengo KIHAMBAMBUKA';
+    assigned_initials := 'MK';
+    assigned_title := 'Finance';
+  ELSIF new.email = 'stewarmuhindo@gmail.com' THEN
+    assigned_role := 'stewart';
+    assigned_name := 'Stewart MUHINDO';
+    assigned_initials := 'SM';
+    assigned_title := 'Direction Média';
+  ELSIF new.email = 'wanzavkambale@gmail.com' THEN
+    assigned_role := 'gloire';
+    assigned_name := 'Gloire WANZAVALERE';
+    assigned_initials := 'GW';
+    assigned_title := 'Partenariats';
+  ELSIF new.email = 'evansselemani@gmail.com' THEN
+    assigned_role := 'evan';
+    assigned_name := 'Evan MUHINDO';
+    assigned_initials := 'EM';
+    assigned_title := 'Lead Tech';
+  ELSE
+    assigned_role := 'inconnu';
+    assigned_name := 'Membre';
+    assigned_initials := '??';
+    assigned_title := 'Membre';
+  END IF;
+
+  INSERT INTO public.profiles (id, email, role, name, initials, title)
+  VALUES (new.id, new.email, assigned_role, assigned_name, assigned_initials, assigned_title);
+  
+  RETURN new;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Déclencheur sur auth.users
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();

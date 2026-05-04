@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage(null);
+
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+      setMessage({ type: 'success', text: 'Un lien de connexion a été envoyé à votre adresse email.' });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message || 'Une erreur est survenue' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="login-container animate-in">
+      <div className="login-box">
+        <div className="login-logo">
+          <div style={{ width: '48px', height: '48px', background: 'var(--accent)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '24px', margin: '0 auto 1rem' }}>K</div>
+          <h1 className="login-title">Kiveclair Teem</h1>
+          <p className="login-subtitle">Portail de gestion institutionnelle</p>
+        </div>
+
+        <form onSubmit={handleLogin} className="login-form">
+          <div className="form-group">
+            <label>Adresse e-mail</label>
+            <input 
+              type="email" 
+              className="form-input" 
+              placeholder="votre.nom@kiveclair.com" 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required 
+            />
+          </div>
+          
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', height: '48px', marginTop: '1rem', fontSize: '1rem' }} disabled={loading}>
+            {loading ? 'Envoi en cours...' : 'Recevoir le lien de connexion'}
+          </button>
+          
+          {message && (
+            <div style={{ marginTop: '1.5rem', padding: '1rem', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', color: message.type === 'success' ? 'var(--success)' : 'var(--danger)', border: `1px solid ${message.type === 'success' ? 'var(--success)' : 'var(--danger)'}` }}>
+              {message.text}
+            </div>
+          )}
+
+          <div style={{ marginTop: '2rem', textAlign: 'center', fontSize: '0.8rem', color: 'var(--secondary)' }}>
+            <p>Accès restreint aux membres autorisés.</p>
+            <p style={{ marginTop: '0.25rem' }}>Sécurisé par Kiveclair ASBL</p>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
