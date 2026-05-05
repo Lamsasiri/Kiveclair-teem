@@ -238,7 +238,13 @@ export default function DocumentsAdminPage() {
 
                 <div className="form-group">
                   <label>Fichier (PDF, DOCX)</label>
-                  <input type="file" className="form-input" onChange={e => setFile(e.target.files?.[0] || null)} required accept=".pdf,.doc,.docx" />
+                  <input type="file" className="form-input" onChange={e => {
+                    const selectedFile = e.target.files?.[0] || null;
+                    setFile(selectedFile);
+                    if (selectedFile && !title) {
+                      setTitle(selectedFile.name.split('.').slice(0, -1).join('.'));
+                    }
+                  }} required accept=".pdf,.doc,.docx" />
                   <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginTop: '0.25rem', display: 'block' }}>Max 5 MB</span>
                 </div>
 
@@ -253,8 +259,8 @@ export default function DocumentsAdminPage() {
                     <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Ou restreindre à :</span>
                     
                     {['fenelon', 'mosengo', 'stewart', 'gloire', 'evan'].map(role => (
-                      <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', opacity: visibleTo.includes('all') ? 0.5 : 1 }}>
-                        <input type="checkbox" checked={visibleTo.includes(role)} onChange={() => handleCheckboxChange(role)} disabled={visibleTo.includes('all')} />
+                      <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={visibleTo.includes(role)} onChange={() => handleCheckboxChange(role)} />
                         <span style={{ textTransform: 'capitalize' }}>{role}</span>
                       </label>
                     ))}
