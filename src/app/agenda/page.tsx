@@ -10,11 +10,11 @@ const MONTHS = [
 ];
 
 const POLES = [
-  { key: "bitcoin", label: "🟠 Bitcoin", badge: "bitcoin" },
-  { key: "ia", label: "🤖 IA", badge: "ia" },
-  { key: "libre", label: "🐧 Libre", badge: "libre" },
-  { key: "business", label: "🚀 Business", badge: "business" },
-  { key: "special", label: "⭐ Spécial", badge: "bitcoin" },
+  { key: "ia", label: "IA", badge: "ia" },
+  { key: "libre", label: "L. Libre", badge: "libre" },
+  { key: "business", label: "Entreprenariat", badge: "business" },
+  { key: "bitcoin", label: "Bitcoin", badge: "bitcoin" },
+  { key: "special", label: "Spécial", badge: "bitcoin" },
 ];
 
 type EventData = {
@@ -185,22 +185,22 @@ export default function AgendaPage() {
       </div>
 
       <div className="stat-grid" style={{ marginTop: '2rem' }}>
-        <div className="stat-card accent animate-in">
-          <p className="stat-label">Semaine 1</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🟠 Bitcoin</p>
-        </div>
         <div className="stat-card info animate-in">
-          <p className="stat-label">Semaine 2</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🤖 IA</p>
+          <p className="stat-label">Semaine 1</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>IA</p>
         </div>
         <div className="stat-card success animate-in">
-          <p className="stat-label">Semaine 3</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🐧 Logiciel Libre</p>
+          <p className="stat-label">Semaine 2</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>L. Libre</p>
         </div>
         <div className="stat-card animate-in" style={{ position: 'relative', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: 'linear-gradient(90deg, #a855f7, #c084fc)' }}></div>
+          <p className="stat-label">Semaine 3</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>Entreprenariat</p>
+        </div>
+        <div className="stat-card accent animate-in">
           <p className="stat-label">Semaine 4</p>
-          <p className="stat-value" style={{ fontSize: '1.25rem' }}>🚀 Entrepreneuriat</p>
+          <p className="stat-value" style={{ fontSize: '1.25rem' }}>Bitcoin</p>
         </div>
       </div>
 

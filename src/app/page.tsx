@@ -69,7 +69,7 @@ export default function Home() {
             <span style={{ fontSize: '0.8rem' }}>ℹ️</span>
           </div>
           <p className="stat-value" style={{ fontSize: '1.5rem' }}>10 Mai</p>
-          <p className="stat-detail">🤖 Pôle Intelligence Artificielle</p>
+          <p className="stat-detail">Pôle Intelligence Artificielle</p>
         </div>
 
         <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
@@ -93,7 +93,7 @@ export default function Home() {
           onClick={() => { if (latestProp) setIsModalOpen(true); }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p className="stat-label">💡 Dernière Idée</p>
+            <p className="stat-label">Dernière Idée</p>
             {latestProp && (
               <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>
                 {latestProp.statut.toUpperCase()}
@@ -150,28 +150,9 @@ export default function Home() {
             </thead>
             <tbody>
               <tr>
-                <td data-label="Date" style={{ fontWeight: 600 }}>10 Mai</td>
-                <td data-label="Pôle"><span className="badge ia">🤖 IA</span></td>
-                <td data-label="Sujet">Automatisation des processus</td>
-                <td data-label="Speaker">Evan M.</td>
-              </tr>
-              <tr>
-                <td data-label="Date" style={{ fontWeight: 600 }}>17 Mai</td>
-                <td data-label="Pôle"><span className="badge bitcoin">🟠 Bitcoin</span></td>
-                <td data-label="Sujet">Lightning pour les marchands</td>
-                <td data-label="Speaker">Fénelon L.</td>
-              </tr>
-              <tr>
-                <td data-label="Date" style={{ fontWeight: 600 }}>24 Mai</td>
-                <td data-label="Pôle"><span className="badge libre">🐧 Libre</span></td>
-                <td data-label="Sujet">Alternatives à Microsoft Office</td>
-                <td data-label="Speaker">—</td>
-              </tr>
-              <tr>
-                <td data-label="Date" style={{ fontWeight: 600 }}>31 Mai</td>
-                <td data-label="Pôle"><span className="badge business">🚀 Business</span></td>
-                <td data-label="Sujet">Lancer son projet numérique</td>
-                <td data-label="Speaker">—</td>
+                <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
+                  Consultez l&apos;onglet Agenda pour voir le programme complet.
+                </td>
               </tr>
             </tbody>
           </table>
@@ -182,35 +163,9 @@ export default function Home() {
           <div className="card-header">
             <span className="card-title">Tâches prioritaires</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#fef2f2' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#ef4444', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>URGENT</span>
-              <div style={{ flex: 1 }}>
-                <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>Rapport financier HRF</p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Mosengo • 20 Mai</p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#fffbeb' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#f59e0b', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>MOYEN</span>
-              <div style={{ flex: 1 }}>
-                <p style={{ fontWeight: 600, fontSize: '0.85rem' }}>Contrats Bridge</p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Gloire • 15 Mai</p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#f0fdf4' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#10b981', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>FAIT</span>
-              <div style={{ flex: 1 }}>
-                <p style={{ fontWeight: 600, fontSize: '0.85rem', textDecoration: 'line-through', opacity: 0.6 }}>Lancement Podcast</p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Stewart • 5 Mai</p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: '#f0fdf4' }}>
-              <span style={{ fontSize: '0.7rem', fontWeight: 700, background: '#10b981', color: 'white', padding: '0.15rem 0.4rem', borderRadius: '4px' }}>FAIT</span>
-              <div style={{ flex: 1 }}>
-                <p style={{ fontWeight: 600, fontSize: '0.85rem', textDecoration: 'line-through', opacity: 0.6 }}>Meetup Lancement V2</p>
-                <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Équipe • 25 Avril</p>
-              </div>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
+            <p>Aucune tâche prioritaire pour le moment.</p>
+            <p style={{ fontSize: '0.75rem' }}>Utilisez l&apos;onglet Tâches pour en créer.</p>
           </div>
         </div>
       </div>

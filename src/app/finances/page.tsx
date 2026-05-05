@@ -114,25 +114,25 @@ export default function FinancesPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <p className="stat-label" style={{ color: '#94a3b8' }}>Trésorerie Principale (Cold Wallet)</p>
-              <p className="stat-value" style={{ color: 'white', fontSize: '2.5rem' }}>{treasuryBTC} ₿</p>
-              <p className="stat-detail" style={{ color: '#cbd5e1' }}>
-                {btcPrice ? `≈ $${(treasuryBTC * btcPrice).toLocaleString('en-US', {maximumFractionDigits: 2})} USD (Live via Binance)` : "Chargement API Binance..."}
+              <p className="stat-value" style={{ color: 'white', fontSize: '1.75rem' }}>{treasuryBTC} ₿</p>
+              <p className="stat-detail" style={{ color: '#cbd5e1', fontSize: '0.75rem' }}>
+                {btcPrice ? `≈ $${(treasuryBTC * btcPrice).toLocaleString('en-US', {maximumFractionDigits: 2})} USD (Live)` : "Chargement..."}
               </p>
             </div>
-            <span className="badge bitcoin" style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}>₿ Bitcoin</span>
+            <span className="badge bitcoin" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}>Bitcoin</span>
           </div>
         </div>
 
         <div className="stat-card success animate-in">
-          <p className="stat-label">Fonds Opérationnel (Hot Wallet)</p>
-          <p className="stat-value">$1,165</p>
-          <p className="stat-detail">Stablecoin (USDT) pour 2 mois</p>
+          <p className="stat-label">Fonds Opérationnel</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>$1,165</p>
+          <p className="stat-detail">USDT (2 mois)</p>
         </div>
 
         <div className="stat-card info animate-in">
-          <p className="stat-label">Dépenses Enregistrées</p>
+          <p className="stat-label">Dépenses</p>
           <p className="stat-value" style={{ fontSize: '1.5rem' }}>${totalSpent}</p>
-          <p className="stat-detail">Total des débits</p>
+          <p className="stat-detail">Total débits</p>
         </div>
       </div>
 
