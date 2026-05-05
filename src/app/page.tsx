@@ -18,9 +18,54 @@ type Proposition = {
   };
 };
 
+type EventData = {
+  id: string;
+  date_str: string;
+  pole: string;
+  sujet: string | null;
+  intervenant: string | null;
+  lieu: string | null;
+  statut: string;
+  month_key: string | null;
+  created_at: string;
+};
+
+const POLE_LABELS: Record<string, string> = {
+  ia: "IA",
+  libre: "Logiciel Libre",
+  business: "Entrepreneuriat",
+  bitcoin: "Bitcoin",
+  special: "Spécial",
+};
+
+const POLE_BADGES: Record<string, string> = {
+  ia: "ia",
+  libre: "libre",
+  business: "business",
+  bitcoin: "bitcoin",
+  special: "bitcoin",
+};
+
+function getPoleLabel(pole: string) {
+  return POLE_LABELS[pole] || pole || "À définir";
+}
+
+function getPoleBadge(pole: string) {
+  return POLE_BADGES[pole] || "ia";
+}
+
+function getEventSortValue(event: EventData) {
+  if (!event.month_key) return Number.MAX_SAFE_INTEGER;
+  const [year, month] = event.month_key.split("-").map(Number);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return Number.MAX_SAFE_INTEGER;
+  return year * 12 + month;
+}
+
 export default function Home() {
   const { currentUser, loading } = useAuth();
   const [latestProp, setLatestProp] = useState<Proposition | null>(null);
+  const [upcomingEvents, setUpcomingEvents] = useState<EventData[]>([]);
+  const [eventsError, setEventsError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
   const [fondsOp, setFondsOp] = useState("1165");
@@ -46,9 +91,38 @@ export default function Home() {
     }
   }, [currentUser]);
 
+  const fetchUpcomingEvents = useCallback(async () => {
+    if (!currentUser) return;
+    setEventsError(null);
+
+    const { data, error } = await supabase
+      .from('events')
+      .select('id, date_str, pole, sujet, intervenant, lieu, statut, month_key, created_at')
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error("Erreur récupération événements dashboard:", error);
+      setEventsError("Impossible de charger les prochains meetups.");
+      return;
+    }
+
+    const now = new Date();
+    const currentMonthValue = now.getFullYear() * 12 + now.getMonth();
+    const candidates = (data || [])
+      .filter((event) => event.statut !== 'done')
+      .filter((event) => event.statut === 'next' || getEventSortValue(event as EventData) >= currentMonthValue)
+      .sort((a, b) => {
+        if (a.statut === 'next' && b.statut !== 'next') return -1;
+        if (b.statut === 'next' && a.statut !== 'next') return 1;
+        return getEventSortValue(a as EventData) - getEventSortValue(b as EventData);
+      });
+
+    setUpcomingEvents(candidates.slice(0, 4) as EventData[]);
+  }, [currentUser]);
+
   useEffect(() => {
     void (async () => {
-      await fetchLatestProposition();
+      await Promise.all([fetchLatestProposition(), fetchUpcomingEvents()]);
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
       setFondsOp(settings.kiveclair_fonds_op);
       setBudgetAnnuel(settings.kiveclair_budget_annuel);
@@ -66,10 +140,12 @@ export default function Home() {
 
       if (count !== null) setUrgentCount(count);
     })();
-  }, [fetchLatestProposition]);
+  }, [fetchLatestProposition, fetchUpcomingEvents]);
 
   if (loading) return null;
   if (!currentUser) return null;
+
+  const nextMeetup = upcomingEvents[0] || null;
 
   return (
     <div>
@@ -93,8 +169,17 @@ export default function Home() {
             <p className="stat-label">Prochain meetup</p>
             <span style={{ fontSize: '0.8rem' }}>ℹ️</span>
           </div>
-          <p className="stat-value" style={{ fontSize: '1.5rem' }}>10 Mai</p>
-          <p className="stat-detail">Pôle Intelligence Artificielle</p>
+          {nextMeetup ? (
+            <>
+              <p className="stat-value" style={{ fontSize: '1.5rem' }}>{nextMeetup.date_str}</p>
+              <p className="stat-detail">{getPoleLabel(nextMeetup.pole)} — {nextMeetup.sujet || 'Sujet à définir'}</p>
+            </>
+          ) : (
+            <>
+              <p className="stat-value" style={{ fontSize: '1rem', color: 'var(--secondary)' }}>Aucun meetup</p>
+              <p className="stat-detail">Ajoutez un événement dans l&apos;Agenda</p>
+            </>
+          )}
         </div>
 
         <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
@@ -174,11 +259,28 @@ export default function Home() {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td colSpan={4} data-label="Programme" style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
-                  Consultez l&apos;onglet Agenda pour voir le programme complet.
-                </td>
-              </tr>
+              {eventsError ? (
+                <tr>
+                  <td colSpan={4} data-label="Erreur" style={{ textAlign: 'center', padding: '2rem', color: 'var(--danger)' }}>
+                    {eventsError}
+                  </td>
+                </tr>
+              ) : upcomingEvents.length > 0 ? (
+                upcomingEvents.map((event) => (
+                  <tr key={event.id}>
+                    <td data-label="Date" style={{ fontWeight: 600 }}>{event.date_str}</td>
+                    <td data-label="Pôle"><span className={`badge ${getPoleBadge(event.pole)}`} style={{ fontSize: '0.7rem' }}>{getPoleLabel(event.pole)}</span></td>
+                    <td data-label="Sujet">{event.sujet || 'À définir'}</td>
+                    <td data-label="Speaker">{event.intervenant || 'À confirmer'}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={4} data-label="Programme" style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
+                    Aucun meetup planifié pour le moment.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -209,7 +311,7 @@ export default function Home() {
       )}
 
       {/* Modal Prochain Meetup */}
-      {isMeetupModalOpen && (
+      {isMeetupModalOpen && nextMeetup && (
         <div className="modal-overlay" onClick={() => setIsMeetupModalOpen(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
@@ -219,16 +321,16 @@ export default function Home() {
             <div className="modal-body">
               <div style={{ background: 'var(--surface-hover)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
                 <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Date et Heure</p>
-                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>Samedi 10 Mai, 14:00</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>{nextMeetup.date_str}</p>
                 
                 <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Thématique</p>
-                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>🤖 Intelligence Artificielle</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>{getPoleLabel(nextMeetup.pole)}</p>
                 
                 <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Sujet du jour</p>
-                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>Automatisation des processus en entreprise</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '1rem' }}>{nextMeetup.sujet || 'À définir'}</p>
                 
                 <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Lieu</p>
-                <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>Genesis Coworking (Goma)</p>
+                <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>{nextMeetup.lieu || 'À confirmer'}</p>
               </div>
             </div>
             <div className="modal-footer">
