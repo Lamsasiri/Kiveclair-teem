@@ -215,7 +215,7 @@ export default function DocumentsAdminPage() {
 
       {isModalOpen && (
         <div className="modal-overlay" onClick={() => !uploading && setIsModalOpen(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px', width: '95%', maxHeight: '90vh', overflowY: 'auto' }}>
             <div className="modal-header">
               <h3>Ajouter un document officiel</h3>
               {!uploading && <button className="modal-close" onClick={() => setIsModalOpen(false)}>×</button>}
