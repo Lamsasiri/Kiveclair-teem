@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/AuthContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
 
@@ -32,13 +32,9 @@ export default function BoiteAIdeesPage() {
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    fetchPropositions();
-  }, []);
-
-  const fetchPropositions = async () => {
+  const fetchPropositions = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error: fetchError } = await supabase
       .from('propositions')
       .select(`
         id, titre, description, statut, created_at,
@@ -46,11 +42,20 @@ export default function BoiteAIdeesPage() {
       `)
       .order('created_at', { ascending: false });
     
+    if (fetchError) {
+      console.error("Erreur récupération propositions:", fetchError);
+    }
     if (data) {
       setPropositions(data as unknown as Proposition[]);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchPropositions();
+    });
+  }, [fetchPropositions]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer cette proposition ?")) return;
@@ -181,7 +186,7 @@ export default function BoiteAIdeesPage() {
             <form onSubmit={handleSubmit}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label>Titre de l'idée</label>
+                  <label>Titre de l&apos;idée</label>
                   <input 
                     type="text" 
                     className="form-input" 

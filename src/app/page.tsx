@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/AuthContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
 
@@ -23,16 +23,8 @@ export default function Home() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
 
-  useEffect(() => {
-    if (currentUser) {
-      fetchLatestProposition();
-    }
-  }, [currentUser]);
-
-  if (loading) return null;
-  if (!currentUser) return null;
-
-  const fetchLatestProposition = async () => {
+  const fetchLatestProposition = useCallback(async () => {
+    if (!currentUser) return;
     const { data } = await supabase
       .from('propositions')
       .select(`id, titre, description, statut, created_at, profiles(name, initials)`)
@@ -43,7 +35,16 @@ export default function Home() {
     if (data) {
       setLatestProp(data as unknown as Proposition);
     }
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchLatestProposition();
+    });
+  }, [fetchLatestProposition]);
+
+  if (loading) return null;
+  if (!currentUser) return null;
 
   return (
     <div>
@@ -261,4 +262,3 @@ export default function Home() {
     </div>
   );
 }
-

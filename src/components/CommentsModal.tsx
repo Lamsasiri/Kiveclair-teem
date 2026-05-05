@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -41,19 +41,9 @@ export default function CommentsModal({
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchComments();
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen, entityId]);
-
-  const fetchComments = async () => {
+  const fetchComments = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error: fetchError } = await supabase
       .from('comments')
       .select(`
         id,
@@ -65,13 +55,28 @@ export default function CommentsModal({
       .eq('entity_type', entityType)
       .order('created_at', { ascending: true });
 
+    if (fetchError) {
+      console.error("Erreur récupération commentaires:", fetchError);
+    }
     if (data) {
       setComments(data as unknown as Comment[]);
     }
     setLoading(false);
-  };
+  }, [entityId, entityType]);
 
-  const handleAddComment = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (isOpen) {
+      queueMicrotask(() => {
+        void fetchComments();
+      });
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => { document.body.style.overflow = 'unset'; };
+  }, [isOpen, fetchComments]);
+
+  const handleAddComment = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim() || !currentUser) return;
 
@@ -86,9 +91,9 @@ export default function CommentsModal({
 
     if (!error) {
       setNewComment("");
-      fetchComments();
+      void fetchComments();
     }
-  };
+  }, [currentUser, entityId, entityType, fetchComments, newComment]);
 
   if (!isOpen) return null;
 

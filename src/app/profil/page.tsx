@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/AuthContext";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Document = {
@@ -16,26 +16,28 @@ export default function ProfilPage() {
   
   // Simulation de paramètres locaux
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
-  const [remunerationPart, setRemunerationPart] = useState("25");
+  const [remunerationPart] = useState("25");
 
   const [documents, setDocuments] = useState<Document[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    if (currentUser) {
-      fetchDocuments();
-    }
-  }, [currentUser]);
+  const fetchDocuments = useCallback(async () => {
+    if (!currentUser?.id) return;
 
-  const fetchDocuments = async () => {
     const { data } = await supabase
       .from('signed_documents')
       .select('*')
-      .eq('created_by', currentUser?.id)
+      .eq('created_by', currentUser.id)
       .order('created_at', { ascending: false });
     
     if (data) setDocuments(data as Document[]);
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchDocuments();
+    });
+  }, [fetchDocuments]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0 || !currentUser) return;
@@ -65,14 +67,17 @@ export default function ProfilPage() {
       .insert([{ title, file_path: filePath, created_by: currentUser.id }]);
       
     if (!dbError) {
-      fetchDocuments();
+      void fetchDocuments();
     }
     
     setUploading(false);
   };
 
   const handleDownload = async (filePath: string) => {
-    const { data, error } = await supabase.storage.from('documents').createSignedUrl(filePath, 60);
+    const { data, error: signedUrlError } = await supabase.storage.from('documents').createSignedUrl(filePath, 60);
+    if (signedUrlError) {
+      console.error("Erreur génération URL signée:", signedUrlError);
+    }
     if (data) {
       window.open(data.signedUrl, '_blank');
     } else {
@@ -194,9 +199,10 @@ export default function ProfilPage() {
                     style={{ alignItems: 'end' }}
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      const target = e.target as any;
-                      const btc = target.btc.value;
-                      const usdt = target.usdt.value;
+                      const form = e.currentTarget;
+                      const formData = new FormData(form);
+                      const btc = String(formData.get("btc") ?? "");
+                      const usdt = String(formData.get("usdt") ?? "");
                       if (!btc || !usdt) return;
                       
                       const dateStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
@@ -205,7 +211,7 @@ export default function ProfilPage() {
                       ]));
                       
                       if (!error) {
-                        target.reset();
+                        form.reset();
                         alert("Swap enregistré avec succès !");
                       }
                     }}

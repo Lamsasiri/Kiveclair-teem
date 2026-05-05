@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
 import CommentsModal from "@/components/CommentsModal";
@@ -23,11 +23,7 @@ export default function TachesPage() {
   const [commentingTask, setCommentingTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchTasks();
-  }, []);
-
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('tasks')
@@ -40,7 +36,13 @@ export default function TachesPage() {
       setTasks(data as Task[]);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchTasks();
+    });
+  }, [fetchTasks]);
 
   const todo = tasks.filter(t => t.statut === "todo");
   const progress = tasks.filter(t => t.statut === "progress");
@@ -52,7 +54,8 @@ export default function TachesPage() {
 
     if (editingTask.id === "new") {
       // Create
-      const { id, ...newTaskData } = editingTask;
+      const newTaskData = { ...editingTask };
+      delete (newTaskData as Partial<Task>).id;
       const { error } = await supabase
         .from('tasks')
         .insert([{ ...newTaskData, created_by: currentUser.id }]);
@@ -185,7 +188,7 @@ export default function TachesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label>Statut</label>
-                    <select className="form-select" value={editingTask.statut} onChange={e => setEditingTask({...editingTask, statut: e.target.value as any})}>
+                    <select className="form-select" value={editingTask.statut} onChange={e => setEditingTask({...editingTask, statut: e.target.value as Task["statut"]})}>
                       <option value="todo">À Faire</option>
                       <option value="progress">En Cours</option>
                       <option value="done">Terminé</option>

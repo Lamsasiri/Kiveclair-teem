@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 
@@ -33,6 +33,18 @@ export default function FinancesPage() {
   // Solde fictif actuel en BTC
   const treasuryBTC = 0.084;
 
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const [txRes, swapsRes] = await Promise.all([
+      supabase.from('transactions').select('*').order('created_at', { ascending: false }),
+      supabase.from('swaps').select('*').order('created_at', { ascending: false })
+    ]);
+    
+    if (txRes.data) setExpenses(txRes.data as Expense[]);
+    if (swapsRes.data) setSwaps(swapsRes.data as Swap[]);
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
     if (currentUser) {
       // Appel API Binance pour le prix du BTC en temps réel
@@ -43,21 +55,11 @@ export default function FinancesPage() {
         })
         .catch(err => console.error("Erreur API Binance", err));
         
-      fetchData();
+      queueMicrotask(() => {
+        void fetchData();
+      });
     }
-  }, [currentUser]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    const [txRes, swapsRes] = await Promise.all([
-      supabase.from('transactions').select('*').order('created_at', { ascending: false }),
-      supabase.from('swaps').select('*').order('created_at', { ascending: false })
-    ]);
-    
-    if (txRes.data) setExpenses(txRes.data as Expense[]);
-    if (swapsRes.data) setSwaps(swapsRes.data as Swap[]);
-    setLoading(false);
-  };
+  }, [currentUser, fetchData]);
 
   if (authLoading) return null;
   if (!currentUser) return null;
@@ -69,7 +71,8 @@ export default function FinancesPage() {
     if (!editingExp || !currentUser) return;
     
     if (editingExp.id === "new") {
-      const { id, ...newExp } = editingExp;
+      const newExp = { ...editingExp };
+      delete (newExp as Partial<Expense>).id;
       await supabase.from('transactions').insert([{ ...newExp, created_by: currentUser.id }]);
     } else {
       await supabase.from('transactions').update(editingExp).eq('id', editingExp.id);
@@ -144,7 +147,7 @@ export default function FinancesPage() {
               <span className="card-title">Stratégie de couverture</span>
             </div>
             <p style={{ color: 'var(--secondary)', lineHeight: 1.6, marginBottom: '1.5rem' }}>
-              Pour éviter l'impact de la volatilité de Bitcoin sur nos opérations, nous effectuons un <strong>Swap vers USDT</strong> pour couvrir 2 mois de budget.
+              Pour éviter l&apos;impact de la volatilité de Bitcoin sur nos opérations, nous effectuons un <strong>Swap vers USDT</strong> pour couvrir 2 mois de budget.
             </p>
 
             <h4 style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -240,7 +243,7 @@ export default function FinancesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label>Type</label>
-                    <select className="form-select" value={editingExp.type} onChange={e => setEditingExp({...editingExp, type: e.target.value as any})}>
+                    <select className="form-select" value={editingExp.type} onChange={e => setEditingExp({...editingExp, type: e.target.value as Expense["type"]})}>
                       <option value="debit">Dépense (-)</option>
                       <option value="credit">Revenu (+)</option>
                     </select>

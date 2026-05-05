@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 
@@ -51,20 +51,25 @@ export default function AgendaPage() {
   const [allEvents, setAllEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchEvents();
-  }, []);
-
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error: fetchError } = await supabase
       .from('events')
       .select('*')
       .order('created_at', { ascending: true });
     
+    if (fetchError) {
+      console.error("Erreur récupération événements:", fetchError);
+    }
     if (data) setAllEvents(data as EventData[]);
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void fetchEvents();
+    });
+  }, [fetchEvents]);
 
   if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
 
@@ -88,7 +93,8 @@ export default function AgendaPage() {
     if (!editingEvent || !currentUser) return;
 
     if (editingEvent.id === "new") {
-      const { id, ...newEventData } = editingEvent;
+      const newEventData = { ...editingEvent };
+      delete (newEventData as Partial<EventData>).id;
       const { error } = await supabase
         .from('events')
         .insert([{ ...newEventData, month_key: monthKey, created_by: currentUser.id }]);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
 
@@ -28,16 +28,21 @@ export default function EquipePage() {
   const [loading, setLoading] = useState(true);
   const [isAddingVault, setIsAddingVault] = useState(false);
 
-  const fetchVault = async () => {
+  const fetchVault = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('vault').select('*').order('name');
+    const { data, error: fetchError } = await supabase.from('vault').select('*').order('name');
+    if (fetchError) {
+      console.error("Erreur récupération coffre-fort:", fetchError);
+    }
     if (data) setVaultItems(data as VaultItem[]);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    fetchVault();
-  }, []);
+    queueMicrotask(() => {
+      void fetchVault();
+    });
+  }, [fetchVault]);
 
   if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
 
@@ -61,19 +66,18 @@ export default function EquipePage() {
 
   const handleSaveVault = async (e: React.FormEvent) => {
     e.preventDefault();
-    const target = e.target as any;
-    const name = target.service.value;
-    const type = target.type.value;
-    const username = target.identifiant.value;
-    const password = target.password.value;
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const name = String(formData.get("service") ?? "");
+    const type = String(formData.get("type") ?? "");
+    const username = String(formData.get("identifiant") ?? "");
+    const password = String(formData.get("password") ?? "");
     
     // Récupérer les rôles cochés
-    const access_roles = [];
-    if (target.role_fenelon.checked) access_roles.push('fenelon');
-    if (target.role_gloire.checked) access_roles.push('gloire');
-    if (target.role_stewart.checked) access_roles.push('stewart');
-    if (target.role_mosengo.checked) access_roles.push('mosengo');
-    if (target.role_evan.checked) access_roles.push('evan');
+    const access_roles: string[] = [];
+    if (formData.get("role_gloire") !== null) access_roles.push('gloire');
+    if (formData.get("role_stewart") !== null) access_roles.push('stewart');
+    if (formData.get("role_mosengo") !== null) access_roles.push('mosengo');
+    if (formData.get("role_evan") !== null) access_roles.push('evan');
     
     // Fénelon a toujours accès
     if (!access_roles.includes('fenelon')) access_roles.push('fenelon');
@@ -124,7 +128,7 @@ export default function EquipePage() {
           <div>
             <span className="card-title">COFFRE-FORT PARTAGÉ</span>
             <p style={{ fontSize: '0.85rem', color: 'var(--secondary)', marginTop: '0.5rem' }}>
-              Accès restreints selon votre pôle d'activité.
+              Accès restreints selon votre pôle d&apos;activité.
             </p>
           </div>
           {['fenelon', 'gloire'].includes(currentUser.role) && (
@@ -248,7 +252,7 @@ export default function EquipePage() {
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-ghost" onClick={() => setIsAddingVault(false)}>Annuler</button>
-                <button type="submit" className="btn btn-primary">Enregistrer l'accès sécurisé</button>
+                <button type="submit" className="btn btn-primary">Enregistrer l&apos;accès sécurisé</button>
               </div>
             </form>
           </div>

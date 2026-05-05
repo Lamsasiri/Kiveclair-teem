@@ -23,8 +23,9 @@ export default function LoginPage() {
 
       if (error) throw error;
       setMessage({ type: 'success', text: 'Un lien de connexion a été envoyé à votre adresse email.' });
-    } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Une erreur est survenue' });
+    } catch (error: unknown) {
+      const text = error instanceof Error ? error.message : 'Une erreur est survenue';
+      setMessage({ type: 'error', text });
     } finally {
       setLoading(false);
     }
