@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Fonction pour récupérer le profil depuis Supabase
-    const fetchProfile = async (userId: string) => {
+    const fetchProfile = async (userId: string, email?: string) => {
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
@@ -40,17 +40,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
       if (data) {
         setCurrentUser(data as User);
+        setLoading(false);
+      } else if (email) {
+        // Pas de profil ? Vérifier s'il y a une invitation en attente
+        const { data: invData } = await supabase
+          .from('invitations')
+          .select('*')
+          .eq('email', email)
+          .maybeSingle();
+
+        if (invData) {
+          // Créer le profil automatiquement à partir de l'invitation
+          const initials = email.split('@')[0].substring(0, 2).toUpperCase();
+          const name = email.split('@')[0].charAt(0).toUpperCase() + email.split('@')[0].slice(1);
+          
+          const { data: newProfile, error: createError } = await supabase
+            .from('profiles')
+            .insert([{
+              id: userId,
+              email: email,
+              role: invData.role,
+              name: name,
+              initials: initials,
+              title: invData.title || "Membre"
+            }])
+            .select()
+            .single();
+
+          if (!createError && newProfile) {
+            setCurrentUser(newProfile as User);
+            // Supprimer l'invitation consommée
+            await supabase.from('invitations').delete().eq('id', invData.id);
+          } else {
+            console.error("Erreur création profil auto:", createError);
+          }
+        }
+        setLoading(false);
       } else {
         console.error("Erreur de récupération du profil:", error);
         setCurrentUser(null);
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     // Vérifier la session actuelle
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        fetchProfile(session.user.id);
+        fetchProfile(session.user.id, session.user.email);
       } else {
         setCurrentUser(null);
         setLoading(false);
@@ -60,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Écouter les changements d'état d'authentification
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        fetchProfile(session.user.id);
+        fetchProfile(session.user.id, session.user.email);
       } else {
         setCurrentUser(null);
         setLoading(false);

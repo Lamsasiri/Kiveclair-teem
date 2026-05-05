@@ -25,6 +25,9 @@ export default function ProfilPage() {
   const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
   const [remunerationPart] = useState("25");
   const [settingsSaved, setSettingsSaved] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("stewart");
+  const [isInviting, setIsInviting] = useState(false);
 
   // Charger les paramètres depuis localStorage au montage
   useEffect(() => {
@@ -89,6 +92,51 @@ export default function ProfilPage() {
       window.open(data.signedUrl, '_blank');
     } else {
       alert("Erreur lors du téléchargement");
+    }
+  };
+
+  const handleInvite = async () => {
+    if (!inviteEmail) return;
+    setIsInviting(true);
+    
+    try {
+      // 1. Enregistrer l'invitation dans la base
+      const roleToTitle: Record<string, string> = {
+        stewart: "Direction Média",
+        evan: "Lead Tech",
+        mosengo: "Finance",
+        gloire: "Partenariats",
+        inconnu: "Membre Actif"
+      };
+
+      const { error: dbError } = await supabase
+        .from('invitations')
+        .upsert([{ 
+          email: inviteEmail.toLowerCase().trim(), 
+          role: inviteRole,
+          title: roleToTitle[inviteRole] || "Membre"
+        }], { onConflict: 'email' });
+
+      if (dbError) throw dbError;
+
+      // 2. Envoyer le lien magique via Supabase Auth
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email: inviteEmail.toLowerCase().trim(),
+        options: {
+          emailRedirectTo: window.location.origin + '/profil',
+        }
+      });
+
+      if (authError) throw authError;
+
+      alert(`Invitation envoyée à ${inviteEmail} ! Un lien magique a été expédié par e-mail.`);
+      setInviteEmail("");
+      
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erreur inconnue";
+      alert("Erreur d'invitation: " + msg);
+    } finally {
+      setIsInviting(false);
     }
   };
 
@@ -313,19 +361,38 @@ export default function ProfilPage() {
               <div className="form-grid" style={{ alignItems: 'end' }}>
                 <div className="form-group">
                   <label>Adresse e-mail</label>
-                  <input type="email" className="form-input" placeholder="nouveau@kiveclair.com" />
+                  <input 
+                    type="email" 
+                    className="form-input" 
+                    placeholder="nouveau@kiveclair.com" 
+                    value={inviteEmail}
+                    onChange={e => setInviteEmail(e.target.value)}
+                    disabled={isInviting}
+                  />
                 </div>
                 <div className="form-group">
                   <label>Pôle / Rôle</label>
-                  <select className="form-select">
-                    <option>Direction Média</option>
-                    <option>Lead Tech</option>
-                    <option>Finance</option>
-                    <option>Partenariats</option>
-                    <option>Membre Actif</option>
+                  <select 
+                    className="form-select" 
+                    value={inviteRole}
+                    onChange={e => setInviteRole(e.target.value)}
+                    disabled={isInviting}
+                  >
+                    <option value="stewart">Direction Média</option>
+                    <option value="evan">Lead Tech</option>
+                    <option value="mosengo">Finance</option>
+                    <option value="gloire">Partenariats</option>
+                    <option value="inconnu">Membre Actif</option>
                   </select>
                 </div>
-                <button className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', height: '42px', width: '100%', justifyContent: 'center' }}>Envoyer Invitation</button>
+                <button 
+                  className="btn btn-primary" 
+                  style={{ padding: '0.75rem 1.5rem', height: '42px', width: '100%', justifyContent: 'center' }}
+                  onClick={handleInvite}
+                  disabled={isInviting || !inviteEmail}
+                >
+                  {isInviting ? 'Envoi...' : 'Envoyer Invitation'}
+                </button>
               </div>
             </div>
           )}
