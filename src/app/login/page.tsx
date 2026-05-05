@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const getEmailRedirectTo = () => {
+  if (process.env.NODE_ENV === "development") {
+    return window.location.origin;
+  }
+
+  return process.env.NEXT_PUBLIC_APP_URL || "https://teem.kiveclair.com";
+};
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -17,7 +25,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: getEmailRedirectTo(),
         },
       });
 
@@ -36,8 +44,8 @@ export default function LoginPage() {
       <div className="login-box">
         <div className="login-logo">
           <div style={{ width: '48px', height: '48px', background: 'var(--accent)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '24px', margin: '0 auto 1rem' }}>K</div>
-          <h1 className="login-title">Kiveclair Teem</h1>
-          <p className="login-subtitle">Portail de gestion institutionnelle</p>
+          <h1 className="login-title">Application de Gestion Kiveclair</h1>
+          <p className="login-subtitle">Kiveclair Teem</p>
         </div>
 
         <form onSubmit={handleLogin} className="login-form">
