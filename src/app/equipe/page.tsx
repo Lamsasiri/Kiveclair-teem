@@ -49,6 +49,16 @@ export default function EquipePage() {
     }
   };
 
+  const handleDeleteVault = async (id: string) => {
+    if (!confirm("Supprimer cet accès du coffre-fort ?")) return;
+    const { error } = await supabase.from('vault').delete().eq('id', id);
+    if (!error) {
+      fetchVault();
+    } else {
+      alert("Erreur lors de la suppression");
+    }
+  };
+
   const handleSaveVault = async (e: React.FormEvent) => {
     e.preventDefault();
     const target = e.target as any;
@@ -149,6 +159,16 @@ export default function EquipePage() {
                       >
                         {copiedId === item.id ? '✓ Copié' : '📋 Copier MDP'}
                       </button>
+                      {currentUser.role === 'fenelon' && (
+                        <button 
+                          onClick={() => handleDeleteVault(item.id)}
+                          className="btn btn-ghost"
+                          style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem', color: 'var(--danger)', border: 'none' }}
+                          title="Supprimer définitivement"
+                        >
+                          🗑️
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

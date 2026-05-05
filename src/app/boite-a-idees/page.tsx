@@ -11,6 +11,7 @@ type Proposition = {
   description: string;
   statut: string;
   created_at: string;
+  created_by: string;
   profiles: {
     name: string;
     initials: string;
@@ -49,6 +50,16 @@ export default function BoiteAIdeesPage() {
       setPropositions(data as unknown as Proposition[]);
     }
     setLoading(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Supprimer cette proposition ?")) return;
+    const { error } = await supabase.from('propositions').delete().eq('id', id);
+    if (!error) {
+      fetchPropositions();
+    } else {
+      alert("Erreur lors de la suppression");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,8 +150,18 @@ export default function BoiteAIdeesPage() {
                         {prop.profiles?.name || 'Membre'}
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      💬 Discuter
+                    <div style={{ fontSize: '0.8rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                      {(currentUser?.role === 'fenelon' || prop.created_by === currentUser?.id) && (
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); handleDelete(prop.id); }}
+                          style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          🗑️ Supprimer
+                        </button>
+                      )}
+                      <div style={{ color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        💬 Discuter
+                      </div>
                     </div>
                   </div>
                 </div>

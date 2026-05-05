@@ -13,6 +13,7 @@ type Task = {
   deadline: string;
   urgent: boolean;
   statut: "todo" | "progress" | "done";
+  created_by?: string;
 };
 
 export default function TachesPage() {
@@ -199,11 +200,13 @@ export default function TachesPage() {
                 </div>
               </div>
               <div className="modal-footer">
-                {editingTask.id !== "new" && (
+                {editingTask.id !== "new" && (currentUser?.role === 'fenelon' || editingTask.created_by === currentUser?.id) && (
                   <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
-                    await supabase.from('tasks').delete().eq('id', editingTask.id);
-                    setEditingTask(null);
-                    fetchTasks();
+                    if (confirm("Supprimer cette tâche ?")) {
+                      await supabase.from('tasks').delete().eq('id', editingTask.id);
+                      setEditingTask(null);
+                      fetchTasks();
+                    }
                   }}>Supprimer</button>
                 )}
                 <div style={{ flex: 1 }}></div>
