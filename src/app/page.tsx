@@ -106,6 +106,7 @@ export default function Home() {
   const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [urgentCount, setUrgentCount] = useState(0);
+  const [totalSpend, setTotalSpend] = useState(0);
   const [priorityTasks, setPriorityTasks] = useState<PriorityTask[]>([]);
   const [tasksError, setTasksError] = useState<string | null>(null);
 
@@ -222,14 +223,34 @@ export default function Home() {
     setUrgentCount(tasks.length);
   }, [currentUser]);
 
+  const fetchTotalSpend = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('montant')
+      .eq('type', 'debit');
+
+    if (error) {
+      console.error("Erreur calcul dépenses dashboard:", error);
+      return;
+    }
+
+    const total = (data || []).reduce((sum, item: { montant: unknown }) => sum + parseMoney(item.montant), 0);
+    setTotalSpend(total);
+  }, []);
+
   useEffect(() => {
     void (async () => {
-      await Promise.all([fetchLatestProposition(), fetchUpcomingEvents(), fetchPriorityTasks()]);
+      await Promise.all([
+        fetchLatestProposition(), 
+        fetchUpcomingEvents(), 
+        fetchPriorityTasks(),
+        fetchTotalSpend()
+      ]);
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
       setTresorerieUsdt(settings.kiveclair_tresorerie_usdt);
       setBudgetAnnuel(settings.kiveclair_budget_annuel);
     })();
-  }, [fetchLatestProposition, fetchPriorityTasks, fetchUpcomingEvents]);
+  }, [fetchLatestProposition, fetchPriorityTasks, fetchUpcomingEvents, fetchTotalSpend]);
 
   if (loading) return null;
   if (!currentUser) return null;
@@ -237,7 +258,8 @@ export default function Home() {
   const nextMeetup = upcomingEvents[0] || null;
   const tresorerieAmount = parseSettingNumber(tresorerieUsdt);
   const budgetAmount = parseSettingNumber(budgetAnnuel);
-  const treasuryPercent = budgetAmount > 0 ? Math.round((tresorerieAmount / budgetAmount) * 100) : 0;
+  const budgetRestant = Math.max(0, budgetAmount - totalSpend);
+  const budgetPercent = budgetAmount > 0 ? Math.round((budgetRestant / budgetAmount) * 100) : 0;
 
   return (
     <div>
@@ -278,9 +300,9 @@ export default function Home() {
           <p className="stat-label">Trésorerie Principale</p>
           <p className="stat-value">${tresorerieAmount.toLocaleString('en-US')}</p>
           <div className="progress-bar">
-            <div className="progress-fill accent" style={{ width: `${Math.min(100, treasuryPercent)}%` }}></div>
+            <div className="progress-fill accent" style={{ width: `${Math.min(100, budgetPercent)}%` }}></div>
           </div>
-          <p className="stat-detail">{treasuryPercent}% du budget annuel</p>
+          <p className="stat-detail">{budgetPercent}% du budget annuel restant</p>
         </div>
 
         <div className="stat-card danger animate-in" style={{ animationDelay: '0.2s' }}>
