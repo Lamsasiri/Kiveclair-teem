@@ -29,6 +29,17 @@ type EventData = {
   created_at: string;
 };
 
+type PriorityTask = {
+  id: string;
+  titre: string;
+  detail: string | null;
+  responsable: string | null;
+  deadline: string | null;
+  urgent: boolean;
+  statut: string;
+  created_at: string;
+};
+
 const POLE_LABELS: Record<string, string> = {
   ia: "IA",
   libre: "Logiciel Libre",
@@ -84,6 +95,8 @@ export default function Home() {
   const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [urgentCount, setUrgentCount] = useState(0);
+  const [priorityTasks, setPriorityTasks] = useState<PriorityTask[]>([]);
+  const [tasksError, setTasksError] = useState<string | null>(null);
 
   const fetchLatestProposition = useCallback(async () => {
     if (!currentUser) return;
@@ -133,27 +146,36 @@ export default function Home() {
     setUpcomingEvents(candidates.slice(0, 4) as EventData[]);
   }, [currentUser]);
 
+  const fetchPriorityTasks = useCallback(async () => {
+    if (!currentUser) return;
+    setTasksError(null);
+
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('id, titre, detail, responsable, deadline, urgent, statut, created_at')
+      .eq('urgent', true)
+      .eq('statut', 'todo')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error("Erreur récupération tâches prioritaires:", error);
+      setTasksError("Impossible de charger les tâches prioritaires.");
+      return;
+    }
+
+    const tasks = (data || []) as PriorityTask[];
+    setPriorityTasks(tasks.slice(0, 4));
+    setUrgentCount(tasks.length);
+  }, [currentUser]);
+
   useEffect(() => {
     void (async () => {
-      await Promise.all([fetchLatestProposition(), fetchUpcomingEvents()]);
+      await Promise.all([fetchLatestProposition(), fetchUpcomingEvents(), fetchPriorityTasks()]);
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
       setTresorerieUsdt(settings.kiveclair_tresorerie_usdt);
       setBudgetAnnuel(settings.kiveclair_budget_annuel);
-
-      const { count, error } = await supabase
-        .from('tasks')
-        .select('id', { count: 'exact', head: true })
-        .eq('urgent', true)
-        .eq('statut', 'todo');
-
-      if (error) {
-        console.error("Erreur comptage tâches urgentes:", error);
-        return;
-      }
-
-      if (count !== null) setUrgentCount(count);
     })();
-  }, [fetchLatestProposition, fetchUpcomingEvents]);
+  }, [fetchLatestProposition, fetchPriorityTasks, fetchUpcomingEvents]);
 
   if (loading) return null;
   if (!currentUser) return null;
@@ -306,10 +328,48 @@ export default function Home() {
           <div className="card-header">
             <span className="card-title">Tâches prioritaires</span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
-            <p>Aucune tâche prioritaire pour le moment.</p>
-            <p style={{ fontSize: '0.75rem' }}>Utilisez l&apos;onglet Tâches pour en créer.</p>
-          </div>
+          {tasksError ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--danger)' }}>
+              {tasksError}
+            </div>
+          ) : priorityTasks.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {priorityTasks.map((task) => (
+                <div
+                  key={task.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: '1rem',
+                    padding: '0.9rem 1rem',
+                    background: '#fff7ed',
+                    border: '1px solid rgba(249, 115, 22, 0.25)',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <div>
+                    <p style={{ fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem' }}>{task.titre}</p>
+                    {task.detail && (
+                      <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', lineHeight: 1.4 }}>{task.detail}</p>
+                    )}
+                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginTop: '0.5rem' }}>
+                      {task.responsable || 'Responsable à définir'}
+                      {task.deadline ? ` · ${task.deadline}` : ''}
+                    </p>
+                  </div>
+                  <span className="badge" style={{ background: '#fee2e2', color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.25)', fontSize: '0.65rem' }}>
+                    Urgent
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
+              <p>Aucune tâche prioritaire pour le moment.</p>
+              <p style={{ fontSize: '0.75rem' }}>Utilisez l&apos;onglet Tâches pour en créer.</p>
+            </div>
+          )}
         </div>
       </div>
 
