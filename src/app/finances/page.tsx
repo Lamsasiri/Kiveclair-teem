@@ -9,7 +9,7 @@ type Expense = {
   id: string; // uuid
   date_str: string;
   description: string;
-  montant: string;
+  montant: string | number;
   type: "debit" | "credit" | "swap";
   categorie: string;
   par: string;
@@ -27,8 +27,12 @@ type Swap = {
   done_by?: string;
 };
 
-function parseMoney(value: string) {
-  const normalized = value.replace(/[^0-9.-]/g, "");
+function parseMoney(value: unknown) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  const normalized = String(value ?? "").replace(/[^0-9.-]/g, "");
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
 }
@@ -50,12 +54,14 @@ export default function FinancesPage() {
 
   // Solde depuis les paramètres (localStorage)
   const [treasuryBTC, setTreasuryBTC] = useState(0.084);
+  const [treasuryUsdt, setTreasuryUsdt] = useState("240");
   const [fondsOp, setFondsOp] = useState("1165");
 
   useEffect(() => {
     void (async () => {
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
       setTreasuryBTC(parseFloat(settings.kiveclair_tresorerie_btc) || 0.084);
+      setTreasuryUsdt(settings.kiveclair_tresorerie_usdt);
       setFondsOp(settings.kiveclair_fonds_op);
     })();
   }, []);
@@ -171,7 +177,8 @@ export default function FinancesPage() {
               <p className="stat-label" style={{ color: '#94a3b8' }}>Trésorerie Principale (Cold Wallet)</p>
               <p className="stat-value" style={{ color: 'white', fontSize: '1.75rem' }}>{treasuryBTC} ₿</p>
               <p className="stat-detail" style={{ color: '#cbd5e1', fontSize: '0.75rem' }}>
-                {btcPrice ? `≈ $${(treasuryBTC * btcPrice).toLocaleString('en-US', {maximumFractionDigits: 2})} USD (Live)` : "Chargement..."}
+                ${formatMoney(parseMoney(treasuryUsdt))} USDT enregistré
+                {btcPrice ? ` · BTC ≈ $${(treasuryBTC * btcPrice).toLocaleString('en-US', {maximumFractionDigits: 2})}` : ""}
               </p>
             </div>
             <span className="badge bitcoin" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}>Bitcoin</span>

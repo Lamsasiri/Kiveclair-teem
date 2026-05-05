@@ -4,6 +4,7 @@ export const FINANCE_SETTING_KEYS = [
   "kiveclair_budget_annuel",
   "kiveclair_fonds_op",
   "kiveclair_tresorerie_btc",
+  "kiveclair_tresorerie_usdt",
 ] as const;
 
 export type FinanceSettingKey = (typeof FINANCE_SETTING_KEYS)[number];
@@ -12,6 +13,7 @@ const FALLBACK_SETTINGS: Record<FinanceSettingKey, string> = {
   kiveclair_budget_annuel: "6530",
   kiveclair_fonds_op: "1165",
   kiveclair_tresorerie_btc: "0.084",
+  kiveclair_tresorerie_usdt: "240",
 };
 
 function canUseLocalStorage() {
@@ -73,7 +75,12 @@ export async function saveFinanceSettings(entries: Partial<Record<FinanceSetting
   }
 
   for (const row of payload) {
-    if (row.key === "kiveclair_budget_annuel" || row.key === "kiveclair_fonds_op" || row.key === "kiveclair_tresorerie_btc") {
+    if (
+      row.key === "kiveclair_budget_annuel" ||
+      row.key === "kiveclair_fonds_op" ||
+      row.key === "kiveclair_tresorerie_btc" ||
+      row.key === "kiveclair_tresorerie_usdt"
+    ) {
       writeLocalSetting(row.key, row.value);
     }
   }

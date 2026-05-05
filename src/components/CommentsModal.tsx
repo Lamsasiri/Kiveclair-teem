@@ -8,7 +8,8 @@ type Comment = {
   id: string;
   content: string;
   created_at: string;
-  profiles: {
+  created_by: string | null;
+  profiles?: {
     name: string;
     initials: string;
     title: string;
@@ -47,12 +48,7 @@ export default function CommentsModal({
     setErrorMessage(null);
     const { data, error: fetchError } = await supabase
       .from('comments')
-      .select(`
-        id,
-        content,
-        created_at,
-        profiles (name, initials, title)
-      `)
+      .select('id, content, created_at, created_by')
       .eq('entity_id', entityId)
       .eq('entity_type', entityType)
       .order('created_at', { ascending: true });
@@ -62,7 +58,35 @@ export default function CommentsModal({
       setErrorMessage("Impossible de charger les commentaires pour le moment.");
     }
     if (data) {
-      setComments(data as unknown as Comment[]);
+      const rows = data as Comment[];
+      const profileIds = [...new Set(rows.map((row) => row.created_by).filter(Boolean))] as string[];
+
+      if (profileIds.length === 0) {
+        setComments(rows);
+      } else {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, name, initials, title')
+          .in('id', profileIds);
+
+        if (profilesError) {
+          console.error("Erreur récupération profils commentaires:", profilesError);
+          setComments(rows);
+        } else {
+          const profilesById = new Map(
+            (profilesData || []).map((profile) => [profile.id, {
+              name: profile.name,
+              initials: profile.initials,
+              title: profile.title,
+            }]),
+          );
+
+          setComments(rows.map((row) => ({
+            ...row,
+            profiles: row.created_by ? profilesById.get(row.created_by) : undefined,
+          })));
+        }
+      }
     }
     setLoading(false);
   }, [entityId, entityType]);

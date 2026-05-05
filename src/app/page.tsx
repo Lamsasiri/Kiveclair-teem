@@ -26,7 +26,6 @@ type EventData = {
   intervenant: string | null;
   lieu: string | null;
   statut: string;
-  month_key: string | null;
   created_at: string;
 };
 
@@ -54,11 +53,25 @@ function getPoleBadge(pole: string) {
   return POLE_BADGES[pole] || "ia";
 }
 
+const MONTHS = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+];
+
 function getEventSortValue(event: EventData) {
-  if (!event.month_key) return Number.MAX_SAFE_INTEGER;
-  const [year, month] = event.month_key.split("-").map(Number);
-  if (!Number.isFinite(year) || !Number.isFinite(month)) return Number.MAX_SAFE_INTEGER;
-  return year * 12 + month;
+  const normalized = event.date_str.toLowerCase();
+  const monthIndex = MONTHS.findIndex((month) => normalized.includes(month));
+  if (monthIndex < 0) return Number.MAX_SAFE_INTEGER;
+
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+  const year = monthIndex < currentMonth ? currentYear + 1 : currentYear;
+  return year * 12 + monthIndex;
+}
+
+function parseSettingNumber(value: string) {
+  const parsed = Number(String(value).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export default function Home() {
@@ -68,7 +81,7 @@ export default function Home() {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
-  const [fondsOp, setFondsOp] = useState("1165");
+  const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [urgentCount, setUrgentCount] = useState(0);
 
@@ -97,7 +110,7 @@ export default function Home() {
 
     const { data, error } = await supabase
       .from('events')
-      .select('id, date_str, pole, sujet, intervenant, lieu, statut, month_key, created_at')
+      .select('id, date_str, pole, sujet, intervenant, lieu, statut, created_at')
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -124,7 +137,7 @@ export default function Home() {
     void (async () => {
       await Promise.all([fetchLatestProposition(), fetchUpcomingEvents()]);
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
-      setFondsOp(settings.kiveclair_fonds_op);
+      setTresorerieUsdt(settings.kiveclair_tresorerie_usdt);
       setBudgetAnnuel(settings.kiveclair_budget_annuel);
 
       const { count, error } = await supabase
@@ -146,6 +159,9 @@ export default function Home() {
   if (!currentUser) return null;
 
   const nextMeetup = upcomingEvents[0] || null;
+  const tresorerieAmount = parseSettingNumber(tresorerieUsdt);
+  const budgetAmount = parseSettingNumber(budgetAnnuel);
+  const treasuryPercent = budgetAmount > 0 ? Math.round((tresorerieAmount / budgetAmount) * 100) : 0;
 
   return (
     <div>
@@ -184,11 +200,11 @@ export default function Home() {
 
         <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
           <p className="stat-label">Trésorerie Principale</p>
-          <p className="stat-value">${Number(fondsOp).toLocaleString('en-US')}</p>
+          <p className="stat-value">${tresorerieAmount.toLocaleString('en-US')}</p>
           <div className="progress-bar">
-            <div className="progress-fill accent" style={{ width: `${Math.min(100, Math.round((Number(fondsOp) / Number(budgetAnnuel)) * 100))}%` }}></div>
+            <div className="progress-fill accent" style={{ width: `${Math.min(100, treasuryPercent)}%` }}></div>
           </div>
-          <p className="stat-detail">{Math.round((Number(fondsOp) / Number(budgetAnnuel)) * 100)}% du budget restant</p>
+          <p className="stat-detail">{treasuryPercent}% du budget annuel</p>
         </div>
 
         <div className="stat-card danger animate-in" style={{ animationDelay: '0.2s' }}>

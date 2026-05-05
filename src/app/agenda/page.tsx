@@ -25,7 +25,6 @@ type EventData = {
   intervenant: string;
   lieu: string;
   statut: string;
-  month_key?: string | null;
 };
 
 function getStatusLabel(statut: string) {
@@ -40,11 +39,6 @@ function getStatusLabel(statut: string) {
 
 function getPoleInfo(key: string) {
   return POLES.find(p => p.key === key) || POLES[0];
-}
-
-function normalizeMonthKey(value: string | null | undefined) {
-  if (value) return value;
-  return "";
 }
 
 function inferMonthKeyFromDateStr(dateStr: string, fallbackYear: number) {
@@ -89,8 +83,7 @@ export default function AgendaPage() {
 
   const monthKey = `${year}-${month}`;
   const events = allEvents.filter((e) => {
-    const normalizedKey = normalizeMonthKey(e.month_key) || inferMonthKeyFromDateStr(e.date_str, year);
-    return normalizedKey === monthKey;
+    return inferMonthKeyFromDateStr(e.date_str, year) === monthKey;
   });
 
   const canEditAgenda = ['fenelon', 'gloire', 'stewart'].includes(currentUser.role);
@@ -111,20 +104,25 @@ export default function AgendaPage() {
     if (editingEvent.id === "new") {
       const newEventData = { ...editingEvent };
       delete (newEventData as Partial<EventData>).id;
-      const resolvedMonthKey = normalizeMonthKey(newEventData.month_key) || inferMonthKeyFromDateStr(newEventData.date_str, year) || monthKey;
       const { error } = await supabase
         .from('events')
-        .insert([{ ...newEventData, month_key: resolvedMonthKey, created_by: currentUser.id }]);
+        .insert([{ ...newEventData, created_by: currentUser.id }]);
       if (error) {
         alert("Erreur lors de l'enregistrement de l'événement : " + error.message);
       } else {
         fetchEvents();
       }
     } else {
-      const resolvedMonthKey = normalizeMonthKey(editingEvent.month_key) || inferMonthKeyFromDateStr(editingEvent.date_str, year) || monthKey;
       const { error } = await supabase
         .from('events')
-        .update({ ...editingEvent, month_key: resolvedMonthKey })
+        .update({
+          date_str: editingEvent.date_str,
+          pole: editingEvent.pole,
+          sujet: editingEvent.sujet,
+          intervenant: editingEvent.intervenant,
+          lieu: editingEvent.lieu,
+          statut: editingEvent.statut,
+        })
         .eq('id', editingEvent.id);
       if (error) {
         alert("Erreur lors de la mise à jour de l'événement : " + error.message);
@@ -148,7 +146,7 @@ export default function AgendaPage() {
           <p className="page-subtitle">Programme des Samedis Kiveclair</p>
         </div>
         {canEditAgenda && (
-          <button className="btn btn-primary" onClick={() => setEditingEvent({ id: "new", date_str: "", pole: "ia", sujet: "", intervenant: "", lieu: "Genesis", statut: "tbd", month_key: monthKey })}>
+          <button className="btn btn-primary" onClick={() => setEditingEvent({ id: "new", date_str: "", pole: "ia", sujet: "", intervenant: "", lieu: "Genesis", statut: "tbd" })}>
             + Ajouter un événement
           </button>
         )}

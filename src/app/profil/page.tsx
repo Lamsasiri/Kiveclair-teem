@@ -19,6 +19,7 @@ export default function ProfilPage() {
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [fondsOp, setFondsOp] = useState("1165");
   const [tresorerieBTC, setTresorerieBTC] = useState("0.084");
+  const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
   const [remunerationPart] = useState("25");
   const [settingsSaved, setSettingsSaved] = useState(false);
 
@@ -29,11 +30,16 @@ export default function ProfilPage() {
       setBudgetAnnuel(settings.kiveclair_budget_annuel);
       setFondsOp(settings.kiveclair_fonds_op);
       setTresorerieBTC(settings.kiveclair_tresorerie_btc);
+      setTresorerieUsdt(settings.kiveclair_tresorerie_usdt);
     })();
   }, []);
 
   // Sauvegarder automatiquement dans localStorage
-  const handleSettingChange = async (key: "kiveclair_budget_annuel" | "kiveclair_fonds_op" | "kiveclair_tresorerie_btc", value: string, setter: (v: string) => void) => {
+  const handleSettingChange = async (
+    key: "kiveclair_budget_annuel" | "kiveclair_fonds_op" | "kiveclair_tresorerie_btc" | "kiveclair_tresorerie_usdt",
+    value: string,
+    setter: (v: string) => void,
+  ) => {
     setter(value);
     const error = await saveFinanceSettings({ [key]: value });
     if (error) {
@@ -224,12 +230,17 @@ export default function ProfilPage() {
                     <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Cold Wallet en BTC</span>
                   </div>
                   <div className="form-group">
+                    <label>Trésorerie Principale (USDT)</label>
+                    <input type="text" className="form-input" value={tresorerieUsdt} onChange={(e) => void handleSettingChange('kiveclair_tresorerie_usdt', e.target.value, setTresorerieUsdt)} placeholder="Ex: 240" />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Montant USDT/USD affiché sur le tableau de bord</span>
+                  </div>
+                </div>
+                <div className="form-grid">
+                  <div className="form-group">
                     <label>Fonds Opérationnel (USDT)</label>
                     <input type="text" className="form-input" value={fondsOp} onChange={(e) => void handleSettingChange('kiveclair_fonds_op', e.target.value, setFondsOp)} placeholder="Ex: 1165" />
                     <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Hot Wallet en USDT</span>
                   </div>
-                </div>
-                <div className="form-grid">
                   <div className="form-group">
                     <label>Budget Total Annuel (USD)</label>
                     <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => void handleSettingChange('kiveclair_budget_annuel', e.target.value, setBudgetAnnuel)} />

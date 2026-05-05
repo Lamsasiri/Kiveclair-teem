@@ -193,7 +193,11 @@ ON public.vault FOR ALL USING (
 INSERT INTO public.settings (key, value) VALUES
   ('budget_annuel_usd', '6530'),
   ('remuneration_part', '25'),
-  ('fonds_remuneration_usd', '15000')
+  ('fonds_remuneration_usd', '15000'),
+  ('kiveclair_budget_annuel', '6530'),
+  ('kiveclair_fonds_op', '1165'),
+  ('kiveclair_tresorerie_btc', '0.084'),
+  ('kiveclair_tresorerie_usdt', '240')
 ON CONFLICT (key) DO NOTHING;
 
 -- Insertion des accès partagés initiaux
