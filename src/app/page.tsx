@@ -234,7 +234,7 @@ export default function Home() {
       return;
     }
 
-    const total = (data || []).reduce((sum, item: { montant: unknown }) => sum + parseMoney(item.montant), 0);
+    const total = (data || []).reduce((sum, item: { montant: unknown }) => sum + parseSettingNumber(String(item.montant)), 0);
     setTotalSpend(total);
   }, []);
 
