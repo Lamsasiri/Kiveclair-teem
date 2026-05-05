@@ -27,6 +27,7 @@ export default function EquipePage() {
   const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAddingVault, setIsAddingVault] = useState(false);
+  const [editingVault, setEditingVault] = useState<VaultItem | null>(null);
 
   const fetchVault = useCallback(async () => {
     setLoading(true);
@@ -88,10 +89,32 @@ export default function EquipePage() {
 
     if (!error) {
       setIsAddingVault(false);
+      setEditingVault(null);
       fetchVault();
     } else {
       console.error(error);
       alert("Erreur lors de l'enregistrement");
+    }
+  };
+
+  const handleUpdateVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingVault) return;
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const name = String(formData.get("service") ?? "");
+    const type = String(formData.get("type") ?? "");
+    const username = String(formData.get("identifiant") ?? "");
+    const password = String(formData.get("password") ?? "");
+
+    const { error } = await supabase.from('vault').update({
+      name, type, username, password
+    }).eq('id', editingVault.id);
+
+    if (!error) {
+      setEditingVault(null);
+      fetchVault();
+    } else {
+      alert("Erreur lors de la modification");
     }
   };
 
@@ -164,14 +187,24 @@ export default function EquipePage() {
                         {copiedId === item.id ? '✓ Copié' : '📋 Copier MDP'}
                       </button>
                       {currentUser.role === 'fenelon' && (
-                        <button 
-                          onClick={() => handleDeleteVault(item.id)}
-                          className="btn btn-ghost"
-                          style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem', color: 'var(--danger)', border: 'none' }}
-                          title="Supprimer définitivement"
-                        >
-                          🗑️
-                        </button>
+                        <>
+                          <button 
+                            onClick={() => setEditingVault(item)}
+                            className="btn btn-ghost"
+                            style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem', color: 'var(--info)', border: 'none' }}
+                            title="Modifier"
+                          >
+                            ✏️
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteVault(item.id)}
+                            className="btn btn-ghost"
+                            style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem', color: 'var(--danger)', border: 'none' }}
+                            title="Supprimer définitivement"
+                          >
+                            🗑️
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
@@ -253,6 +286,52 @@ export default function EquipePage() {
               <div className="modal-footer">
                 <button type="button" className="btn btn-ghost" onClick={() => setIsAddingVault(false)}>Annuler</button>
                 <button type="submit" className="btn btn-primary">Enregistrer l&apos;accès sécurisé</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal d'édition de mot de passe (Fénelon) */}
+      {editingVault && currentUser.role === 'fenelon' && (
+        <div className="modal-overlay" onClick={() => setEditingVault(null)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Modifier l&apos;accès</h3>
+              <button className="modal-close" onClick={() => setEditingVault(null)}>×</button>
+            </div>
+            <form onSubmit={handleUpdateVault}>
+              <div className="modal-body">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Nom du service</label>
+                    <input type="text" name="service" className="form-input" defaultValue={editingVault.name} required autoFocus />
+                  </div>
+                  <div className="form-group">
+                    <label>Catégorie</label>
+                    <select name="type" className="form-select" defaultValue={editingVault.type}>
+                      <option value="Social Media">Social Media</option>
+                      <option value="Email">Email</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Infrastructure">Infrastructure</option>
+                      <option value="Sécurité">Sécurité</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-group">
+                    <label>Identifiant / Email</label>
+                    <input type="text" name="identifiant" className="form-input" defaultValue={editingVault.username} required />
+                  </div>
+                  <div className="form-group">
+                    <label>Mot de passe</label>
+                    <input type="text" name="password" className="form-input" defaultValue={editingVault.password || ''} required />
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setEditingVault(null)}>Annuler</button>
+                <button type="submit" className="btn btn-primary">Sauvegarder</button>
               </div>
             </form>
           </div>

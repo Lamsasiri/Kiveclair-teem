@@ -73,7 +73,7 @@ export default function Home() {
         </div>
 
         <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
-          <p className="stat-label">Solde HRF</p>
+          <p className="stat-label">Trésorerie Principale</p>
           <p className="stat-value">$4,250</p>
           <div className="progress-bar">
             <div className="progress-fill accent" style={{ width: '65%' }}></div>
@@ -81,11 +81,17 @@ export default function Home() {
           <p className="stat-detail">65% du budget restant</p>
         </div>
 
-        {/* NOUVEAU WIDGET : Dernière Proposition */}
+        <div className="stat-card danger animate-in" style={{ animationDelay: '0.2s' }}>
+          <p className="stat-label">Tâches urgentes</p>
+          <p className="stat-value">2</p>
+          <p className="stat-detail">à compléter ce mois</p>
+        </div>
+
+        {/* Dernière Proposition */}
         <div 
           className="stat-card animate-in" 
           style={{ 
-            animationDelay: '0.2s', 
+            animationDelay: '0.3s', 
             cursor: 'pointer',
             border: '1px solid var(--primary-light)',
             background: 'linear-gradient(to bottom right, #ffffff, #f8fafc)'
@@ -93,7 +99,7 @@ export default function Home() {
           onClick={() => { if (latestProp) setIsModalOpen(true); }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <p className="stat-label">Dernière Idée</p>
+            <p className="stat-label">Dernière Proposition</p>
             {latestProp && (
               <span style={{ fontSize: '0.7rem', fontWeight: 600, background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>
                 {latestProp.statut.toUpperCase()}
@@ -112,22 +118,16 @@ export default function Home() {
                 </div>
                 <p className="stat-detail" style={{ margin: 0, display: 'flex', justifyContent: 'space-between', width: '100%' }}>
                   <span>Par {latestProp.profiles?.name.split(' ')[0]}</span>
-                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>💬 Discuter</span>
+                  <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Discuter</span>
                 </p>
               </div>
             </>
           ) : (
             <>
-              <p className="stat-value" style={{ fontSize: '1rem', marginTop: '0.5rem', color: 'var(--secondary)' }}>Aucune idée</p>
+              <p className="stat-value" style={{ fontSize: '1rem', marginTop: '0.5rem', color: 'var(--secondary)' }}>Aucune proposition</p>
               <p className="stat-detail">Soyez le premier à proposer !</p>
             </>
           )}
-        </div>
-
-        <div className="stat-card danger animate-in" style={{ animationDelay: '0.3s' }}>
-          <p className="stat-label">Tâches urgentes</p>
-          <p className="stat-value">2</p>
-          <p className="stat-detail">à compléter ce mois</p>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ export default function Home() {
         {/* Agenda Section */}
         <div className="card animate-in">
           <div className="card-header">
-            <span className="card-title">Prochains Samedis</span>
+            <span className="card-title">Prochains Meetups</span>
           </div>
           <table>
             <thead>

@@ -16,19 +16,25 @@ export default function ProfilPage() {
   
   // Paramètres persistés dans localStorage
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
+  const [fondsOp, setFondsOp] = useState("1165");
+  const [tresorerieBTC, setTresorerieBTC] = useState("0.084");
   const [remunerationPart] = useState("25");
   const [settingsSaved, setSettingsSaved] = useState(false);
 
-  // Charger le budget depuis localStorage au montage
+  // Charger les paramètres depuis localStorage au montage
   useEffect(() => {
-    const saved = localStorage.getItem('kiveclair_budget_annuel');
-    if (saved) setBudgetAnnuel(saved);
+    const savedBudget = localStorage.getItem('kiveclair_budget_annuel');
+    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
+    const savedBTC = localStorage.getItem('kiveclair_tresorerie_btc');
+    if (savedBudget) setBudgetAnnuel(savedBudget);
+    if (savedFonds) setFondsOp(savedFonds);
+    if (savedBTC) setTresorerieBTC(savedBTC);
   }, []);
 
-  // Sauvegarder automatiquement dans localStorage à chaque changement
-  const handleBudgetChange = (value: string) => {
-    setBudgetAnnuel(value);
-    localStorage.setItem('kiveclair_budget_annuel', value);
+  // Sauvegarder automatiquement dans localStorage
+  const handleSettingChange = (key: string, value: string, setter: (v: string) => void) => {
+    setter(value);
+    localStorage.setItem(key, value);
     setSettingsSaved(true);
     setTimeout(() => setSettingsSaved(false), 2000);
   };
@@ -191,18 +197,27 @@ export default function ProfilPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div className="form-grid">
                   <div className="form-group">
+                    <label>Trésorerie Principale (BTC)</label>
+                    <input type="text" className="form-input" value={tresorerieBTC} onChange={(e) => handleSettingChange('kiveclair_tresorerie_btc', e.target.value, setTresorerieBTC)} placeholder="Ex: 0.084" />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Cold Wallet en BTC</span>
+                  </div>
+                  <div className="form-group">
+                    <label>Fonds Opérationnel (USDT)</label>
+                    <input type="text" className="form-input" value={fondsOp} onChange={(e) => handleSettingChange('kiveclair_fonds_op', e.target.value, setFondsOp)} placeholder="Ex: 1165" />
+                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Hot Wallet en USDT</span>
+                  </div>
+                </div>
+                <div className="form-grid">
+                  <div className="form-group">
                     <label>Budget Total Annuel (USD)</label>
-                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => handleBudgetChange(e.target.value)} />
-                    <span style={{ fontSize: '0.7rem', color: settingsSaved ? 'var(--success)' : 'var(--secondary)' }}>
-                      {settingsSaved ? '✓ Sauvegardé !' : "Cette valeur s'affiche sur la page Finances"}
-                    </span>
+                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => handleSettingChange('kiveclair_budget_annuel', e.target.value, setBudgetAnnuel)} />
                   </div>
                   <div className="form-group">
                     <label>Fonds de Rémunération Annuel (USD)</label>
                     <input type="number" className="form-input" value="15000" disabled />
-                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Fixé selon le plan d&apos;action</span>
                   </div>
                 </div>
+                {settingsSaved && <span style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 600 }}>✓ Paramètres sauvegardés !</span>}
                 
                 <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '0.5rem 0' }} />
                 
@@ -223,13 +238,15 @@ export default function ProfilPage() {
                       if (!btc || !usdt) return;
                       
                       const dateStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-                      const { error } = await import('@/lib/supabase').then(m => m.supabase.from('swaps').insert([
+                      const { error } = await supabase.from('swaps').insert([
                         { btc: `${btc} ₿`, usdt: `$${usdt}`, par: currentUser.name.split(' ')[0], date_str: dateStr }
-                      ]));
+                      ]);
                       
-                      if (!error) {
+                      if (error) {
+                        alert("Erreur : " + error.message);
+                      } else {
                         form.reset();
-                        alert("Swap enregistré avec succès !");
+                        alert("Swap enregistré ! Visible dans Finances > Stratégie de couverture.");
                       }
                     }}
                   >

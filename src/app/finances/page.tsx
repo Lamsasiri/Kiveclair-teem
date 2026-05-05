@@ -30,8 +30,16 @@ export default function FinancesPage() {
   const [swaps, setSwaps] = useState<Swap[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Solde fictif actuel en BTC
-  const treasuryBTC = 0.084;
+  // Solde depuis les paramètres (localStorage)
+  const [treasuryBTC, setTreasuryBTC] = useState(0.084);
+  const [fondsOp, setFondsOp] = useState("1,165");
+
+  useEffect(() => {
+    const savedBTC = localStorage.getItem('kiveclair_tresorerie_btc');
+    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
+    if (savedBTC) setTreasuryBTC(parseFloat(savedBTC) || 0.084);
+    if (savedFonds) setFondsOp(Number(savedFonds).toLocaleString('en-US'));
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -134,7 +142,7 @@ export default function FinancesPage() {
 
         <div className="stat-card success animate-in">
           <p className="stat-label">Fonds Opérationnel</p>
-          <p className="stat-value" style={{ fontSize: '1.5rem' }}>$1,165</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${fondsOp}</p>
           <p className="stat-detail">USDT (2 mois)</p>
         </div>
 
