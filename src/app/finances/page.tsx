@@ -16,10 +16,14 @@ type Expense = {
 
 type Swap = {
   id: string;
-  date_str: string;
-  btc: string;
-  usdt: string;
-  par: string;
+  date_str?: string;
+  swap_date?: string;
+  btc?: string;
+  btc_amount?: string;
+  usdt?: string;
+  usdt_amount?: string;
+  par?: string;
+  done_by?: string;
 };
 
 export default function FinancesPage() {
@@ -171,15 +175,21 @@ export default function FinancesPage() {
               Historique des Swaps
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {swaps.map(swap => (
+              {swaps.map(swap => {
+                const btcVal = swap.btc_amount ? `${swap.btc_amount} ₿` : (swap.btc || '?');
+                const usdtVal = swap.usdt_amount ? `$${Number(swap.usdt_amount).toLocaleString('en-US')}` : (swap.usdt || '?');
+                const dateVal = swap.date_str || swap.swap_date || '';
+                const parVal = swap.par || swap.done_by || '';
+                return (
                 <div key={swap.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'var(--bg)', borderRadius: 'var(--radius-sm)' }}>
                   <div>
-                    <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>{swap.btc} → {swap.usdt}</p>
-                    <p style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Le {swap.date_str} par {swap.par}</p>
+                    <p style={{ fontSize: '0.85rem', fontWeight: 600 }}>{btcVal} → {usdtVal}</p>
+                    <p style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Le {dateVal} par {parVal}</p>
                   </div>
                   <span style={{ fontSize: '1rem' }}>🔄</span>
                 </div>
-              ))}
+                );
+              })}
               {swaps.length === 0 && (
                 <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textAlign: 'center', padding: '1rem' }}>Aucun swap enregistré</p>
               )}

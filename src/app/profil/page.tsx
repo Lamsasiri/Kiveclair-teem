@@ -233,21 +233,27 @@ export default function ProfilPage() {
                       e.preventDefault();
                       const form = e.currentTarget;
                       const formData = new FormData(form);
-                      const btc = String(formData.get("btc") ?? "");
-                      const usdt = String(formData.get("usdt") ?? "");
-                      if (!btc || !usdt) return;
+                      const btcVal = String(formData.get("btc") ?? "");
+                      const usdtVal = String(formData.get("usdt") ?? "");
+                      if (!btcVal || !usdtVal) return;
                       
                       const dateStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-                      const { error } = await supabase.from('swaps').insert([
-                        { btc: `${btc} ₿`, usdt: `$${usdt}`, par: currentUser.name.split(' ')[0], date_str: dateStr }
-                      ]);
+                      
+                      const { error } = await supabase.from('swaps').insert([{
+                        btc_amount: parseFloat(btcVal),
+                        usdt_amount: parseFloat(usdtVal),
+                        par: currentUser.name.split(' ')[0],
+                        date_str: dateStr,
+                        created_by: currentUser.id
+                      }]);
                       
                       if (error) {
                         alert("Erreur : " + error.message);
-                      } else {
-                        form.reset();
-                        alert("Swap enregistré ! Visible dans Finances > Stratégie de couverture.");
+                        return;
                       }
+                      
+                      form.reset();
+                      alert("Swap enregistré avec succès !");
                     }}
                   >
                     <div className="form-group">

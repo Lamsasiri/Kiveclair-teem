@@ -22,6 +22,9 @@ export default function Home() {
   const [latestProp, setLatestProp] = useState<Proposition | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
+  const [fondsOp, setFondsOp] = useState("1165");
+  const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
+  const [urgentCount, setUrgentCount] = useState(0);
 
   const fetchLatestProposition = useCallback(async () => {
     if (!currentUser) return;
@@ -40,6 +43,15 @@ export default function Home() {
   useEffect(() => {
     queueMicrotask(() => {
       void fetchLatestProposition();
+    });
+    // Charger les paramètres financiers depuis localStorage
+    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
+    const savedBudget = localStorage.getItem('kiveclair_budget_annuel');
+    if (savedFonds) setFondsOp(savedFonds);
+    if (savedBudget) setBudgetAnnuel(savedBudget);
+    // Compter les tâches urgentes depuis Supabase
+    supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('urgent', true).eq('statut', 'todo').then(({ count }) => {
+      if (count !== null) setUrgentCount(count);
     });
   }, [fetchLatestProposition]);
 
@@ -74,16 +86,16 @@ export default function Home() {
 
         <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
           <p className="stat-label">Trésorerie Principale</p>
-          <p className="stat-value">$4,250</p>
+          <p className="stat-value">${Number(fondsOp).toLocaleString('en-US')}</p>
           <div className="progress-bar">
-            <div className="progress-fill accent" style={{ width: '65%' }}></div>
+            <div className="progress-fill accent" style={{ width: `${Math.min(100, Math.round((Number(fondsOp) / Number(budgetAnnuel)) * 100))}%` }}></div>
           </div>
-          <p className="stat-detail">65% du budget restant</p>
+          <p className="stat-detail">{Math.round((Number(fondsOp) / Number(budgetAnnuel)) * 100)}% du budget restant</p>
         </div>
 
         <div className="stat-card danger animate-in" style={{ animationDelay: '0.2s' }}>
           <p className="stat-label">Tâches urgentes</p>
-          <p className="stat-value">2</p>
+          <p className="stat-value">{urgentCount}</p>
           <p className="stat-detail">à compléter ce mois</p>
         </div>
 
