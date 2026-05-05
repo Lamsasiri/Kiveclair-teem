@@ -34,3 +34,18 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Supabase auth setup
+
+The login page sends magic links to the production subdomain by default:
+
+- `NEXT_PUBLIC_APP_URL=https://teem.kiveclair.com`
+- Fallback in production: `https://teem.kiveclair.com`
+
+For email sign-in to work correctly on phone and desktop, Supabase Auth should allow the same production URL:
+
+- `Authentication` -> `URL Configuration`
+- `Site URL` = `https://teem.kiveclair.com`
+- `Additional Redirect URLs` = `https://teem.kiveclair.com/**`
+
+If you change the production domain later, update both Supabase Auth and the `NEXT_PUBLIC_APP_URL` environment variable together. Existing magic-link emails may still contain the old redirect target, so send a fresh link after the change.
