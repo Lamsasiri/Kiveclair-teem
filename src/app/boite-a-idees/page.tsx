@@ -11,8 +11,8 @@ type Proposition = {
   description: string;
   statut: string;
   created_at: string;
-  created_by: string;
-  profiles: {
+  created_by: string | null;
+  profiles?: {
     name: string;
     initials: string;
   };
@@ -38,18 +38,42 @@ export default function BoiteAIdeesPage() {
     setErrorMessage(null);
     const { data, error: fetchError } = await supabase
       .from('propositions')
-      .select(`
-        id, titre, description, statut, created_at,
-        profiles (name, initials)
-      `)
+      .select('id, titre, description, statut, created_at, created_by')
       .order('created_at', { ascending: false });
     
     if (fetchError) {
       console.error("Erreur récupération propositions:", fetchError);
-      setErrorMessage("Impossible de charger les propositions pour le moment.");
+      setErrorMessage(`Impossible de charger les propositions pour le moment : ${fetchError.message}`);
     }
     if (data) {
-      setPropositions(data as unknown as Proposition[]);
+      const rows = data as Proposition[];
+      const profileIds = [...new Set(rows.map((row) => row.created_by).filter(Boolean))] as string[];
+
+      if (profileIds.length === 0) {
+        setPropositions(rows);
+      } else {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, name, initials')
+          .in('id', profileIds);
+
+        if (profilesError) {
+          console.error("Erreur récupération profils propositions:", profilesError);
+          setPropositions(rows);
+        } else {
+          const profilesById = new Map(
+            (profilesData || []).map((profile) => [profile.id, {
+              name: profile.name,
+              initials: profile.initials,
+            }]),
+          );
+
+          setPropositions(rows.map((row) => ({
+            ...row,
+            profiles: row.created_by ? profilesById.get(row.created_by) : undefined,
+          })));
+        }
+      }
     }
     setLoading(false);
   }, []);
@@ -66,7 +90,7 @@ export default function BoiteAIdeesPage() {
     if (!error) {
       fetchPropositions();
     } else {
-      alert("Erreur lors de la suppression");
+      alert("Erreur lors de la suppression : " + error.message);
     }
   };
 
@@ -87,7 +111,7 @@ export default function BoiteAIdeesPage() {
       setIsNewIdeaModalOpen(false);
       fetchPropositions();
     } else {
-      alert("Erreur lors de la création de la proposition");
+      alert("Erreur lors de la création de la proposition : " + error.message);
     }
     setIsSubmitting(false);
   };

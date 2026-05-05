@@ -55,7 +55,8 @@ export default function CommentsModal({
 
     if (fetchError) {
       console.error("Erreur récupération commentaires:", fetchError);
-      setErrorMessage("Impossible de charger les commentaires pour le moment.");
+      setComments([]);
+      setErrorMessage(`Impossible de charger les commentaires pour le moment : ${fetchError.message}`);
     }
     if (data) {
       const rows = data as Comment[];

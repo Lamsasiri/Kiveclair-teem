@@ -12,7 +12,8 @@ type Proposition = {
   description: string;
   statut: string;
   created_at: string;
-  profiles: {
+  created_by: string | null;
+  profiles?: {
     name: string;
     initials: string;
   };
@@ -102,7 +103,7 @@ export default function Home() {
     if (!currentUser) return;
     const { data, error } = await supabase
       .from('propositions')
-      .select(`id, titre, description, statut, created_at, profiles(name, initials)`)
+      .select('id, titre, description, statut, created_at, created_by')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -113,7 +114,28 @@ export default function Home() {
     }
 
     if (data) {
-      setLatestProp(data as unknown as Proposition);
+      const proposition = data as Proposition;
+      if (!proposition.created_by) {
+        setLatestProp(proposition);
+        return;
+      }
+
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('name, initials')
+        .eq('id', proposition.created_by)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("Erreur récupération auteur proposition:", profileError);
+        setLatestProp(proposition);
+        return;
+      }
+
+      setLatestProp({
+        ...proposition,
+        profiles: profileData || undefined,
+      });
     }
   }, [currentUser]);
 
