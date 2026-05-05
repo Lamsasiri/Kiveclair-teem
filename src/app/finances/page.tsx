@@ -23,7 +23,7 @@ type Swap = {
 };
 
 export default function FinancesPage() {
-  const { currentUser } = useAuth();
+  const { currentUser, loading: authLoading } = useAuth();
   const [editingExp, setEditingExp] = useState<Expense | null>(null);
   const [btcPrice, setBtcPrice] = useState<number | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -34,16 +34,18 @@ export default function FinancesPage() {
   const treasuryBTC = 0.084;
 
   useEffect(() => {
-    // Appel API Binance pour le prix du BTC en temps réel
-    fetch("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
-      .then(res => res.json())
-      .then(data => {
-        setBtcPrice(parseFloat(data.price));
-      })
-      .catch(err => console.error("Erreur API Binance", err));
-      
-    fetchData();
-  }, []);
+    if (currentUser) {
+      // Appel API Binance pour le prix du BTC en temps réel
+      fetch("https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .then(res => res.json())
+        .then(data => {
+          setBtcPrice(parseFloat(data.price));
+        })
+        .catch(err => console.error("Erreur API Binance", err));
+        
+      fetchData();
+    }
+  }, [currentUser]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -57,7 +59,8 @@ export default function FinancesPage() {
     setLoading(false);
   };
 
-  if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
+  if (authLoading) return null;
+  if (!currentUser) return null;
 
   const isMiniAdmin = currentUser.role === 'fenelon' || currentUser.role === 'mosengo';
 

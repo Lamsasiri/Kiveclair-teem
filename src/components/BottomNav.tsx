@@ -6,10 +6,10 @@ import { useAuth } from "@/lib/AuthContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { currentUser } = useAuth();
+  const { currentUser, loading } = useAuth();
 
-  // Ne pas afficher sur la page de connexion ou si non connecté
-  if (pathname === '/login' || !currentUser) return null;
+  // Ne pas afficher sur la page de connexion, si non connecté ou pendant le chargement
+  if (loading || pathname === '/login' || !currentUser) return null;
 
   return (
     <nav className="bottom-nav">

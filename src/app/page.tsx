@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/lib/AuthContext";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
@@ -17,13 +18,19 @@ type Proposition = {
 };
 
 export default function Home() {
+  const { currentUser, loading } = useAuth();
   const [latestProp, setLatestProp] = useState<Proposition | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMeetupModalOpen, setIsMeetupModalOpen] = useState(false);
 
   useEffect(() => {
-    fetchLatestProposition();
-  }, []);
+    if (currentUser) {
+      fetchLatestProposition();
+    }
+  }, [currentUser]);
+
+  if (loading) return null;
+  if (!currentUser) return null;
 
   const fetchLatestProposition = async () => {
     const { data } = await supabase

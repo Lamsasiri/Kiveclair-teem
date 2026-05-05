@@ -5,10 +5,10 @@ import { useAuth } from "@/lib/AuthContext";
 import { usePathname } from "next/navigation";
 
 export default function Sidebar() {
-  const { currentUser, signOut } = useAuth();
+  const { currentUser, signOut, loading } = useAuth();
   const pathname = usePathname();
 
-  if (pathname === '/login') return null; // Ne pas afficher sur la page login
+  if (loading || pathname === '/login') return null; // Ne pas afficher pendant le chargement ou sur login
 
   return (
     <aside className="sidebar">
