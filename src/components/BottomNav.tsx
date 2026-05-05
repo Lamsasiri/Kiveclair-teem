@@ -33,6 +33,13 @@ export default function BottomNav() {
         <span>Tâches</span>
       </Link>
       
+      {currentUser.role === 'fenelon' && (
+        <Link href="/documents" className={`bottom-nav-item ${pathname === '/documents' ? 'active' : ''}`}>
+          <span className="icon">📄</span>
+          <span>Docs</span>
+        </Link>
+      )}
+      
       <Link href="/boite-a-idees" className={`bottom-nav-item ${pathname === '/boite-a-idees' ? 'active' : ''}`}>
         <span className="icon">💡</span>
         <span>Idées</span>

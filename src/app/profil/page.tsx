@@ -8,7 +8,10 @@ import { FINANCE_SETTING_KEYS, loadFinanceSettings, saveFinanceSettings } from "
 type Document = {
   id: string;
   title: string;
+  category: string;
   file_path: string;
+  file_name: string;
+  visible_to: string[];
   created_at: string;
 };
 
@@ -51,22 +54,20 @@ export default function ProfilPage() {
   };
 
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
 
   const fetchDocuments = useCallback(async () => {
-    if (!currentUser?.id) return;
+    if (!currentUser?.role) return;
     setDocumentsError(null);
 
     const { data, error } = await supabase
-      .from('signed_documents')
+      .from('documents')
       .select('*')
-      .eq('created_by', currentUser.id)
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error("Erreur récupération documents signés:", error);
-      setDocumentsError("Impossible de charger vos documents signés pour le moment.");
+      console.error("Erreur récupération documents:", error);
+      setDocumentsError("Impossible de charger vos documents.");
       return;
     }
 
@@ -78,43 +79,6 @@ export default function ProfilPage() {
       void fetchDocuments();
     });
   }, [fetchDocuments]);
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0 || !currentUser) return;
-    
-    const file = e.target.files[0];
-    setUploading(true);
-    
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${crypto.randomUUID()}.${fileExt}`;
-    const filePath = `${currentUser.id}/${fileName}`;
-    
-    // Upload to Storage
-    const { error: uploadError } = await supabase.storage
-      .from('documents')
-      .upload(filePath, file);
-
-    if (uploadError) {
-      alert("Erreur lors de l'upload du fichier");
-      setUploading(false);
-      return;
-    }
-    
-    // Insert into DB
-    const title = file.name;
-    const { error: dbError } = await supabase
-      .from('signed_documents')
-      .insert([{ title, file_path: filePath, created_by: currentUser.id }]);
-      
-    if (!dbError) {
-      void fetchDocuments();
-    } else {
-      await supabase.storage.from('documents').remove([filePath]);
-      alert("Erreur lors de l'enregistrement du document");
-    }
-    
-    setUploading(false);
-  };
 
   const handleDownload = async (filePath: string) => {
     const { data, error: signedUrlError } = await supabase.storage.from('documents').createSignedUrl(filePath, 60);
@@ -173,14 +137,10 @@ export default function ProfilPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           
-          {/* Documents section */}
+          {/* Section Documents */}
           <div className="card animate-in" style={{ animationDelay: '0.1s' }}>
             <div className="card-header">
-              <span className="card-title">Documents signés</span>
-              <label className="btn btn-primary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem', cursor: uploading ? 'wait' : 'pointer' }}>
-                {uploading ? 'Upload en cours...' : '+ Ajouter un document'}
-                <input type="file" style={{ display: 'none' }} onChange={handleFileUpload} disabled={uploading} accept=".pdf,.doc,.docx" />
-              </label>
+              <span className="card-title">Documents Officiels (Accessibles à tous)</span>
             </div>
 
             {documentsError && (
@@ -188,9 +148,41 @@ export default function ProfilPage() {
                 {documentsError}
               </div>
             )}
-
+            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {documents.map(doc => (
+              {documents.filter(d => d.visible_to.includes('all')).map(doc => (
+                <div key={doc.id} onClick={() => handleDownload(doc.file_path)} style={{
+                  display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1rem',
+                  borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)',
+                  cursor: 'pointer', transition: 'all 0.2s',
+                }}>
+                  <span style={{ fontSize: '1.5rem' }}>📜</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                      <span style={{ fontWeight: 600 }}>{doc.title}</span>
+                      <span className="badge" style={{ background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.1rem 0.4rem', fontSize: '0.7rem' }}>
+                        {doc.category}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Ajouté le {new Date(doc.created_at).toLocaleDateString('fr-FR')} • Cliquez pour télécharger</p>
+                  </div>
+                </div>
+              ))}
+              {documents.filter(d => d.visible_to.includes('all')).length === 0 && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textAlign: 'center', padding: '1rem' }}>
+                  Aucun document officiel public.
+                </p>
+              )}
+            </div>
+
+            <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '1.5rem 0' }} />
+
+            <div className="card-header">
+              <span className="card-title">Mes Documents Privés</span>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {documents.filter(d => !d.visible_to.includes('all') && d.visible_to.includes(currentUser?.role || '')).map(doc => (
                 <div key={doc.id} onClick={() => handleDownload(doc.file_path)} style={{
                   display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1rem',
                   borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)',
@@ -198,15 +190,19 @@ export default function ProfilPage() {
                 }}>
                   <span style={{ fontSize: '1.5rem' }}>📄</span>
                   <div style={{ flex: 1 }}>
-                    <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{doc.title}</p>
-                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Ajouté le {new Date(doc.created_at).toLocaleDateString('fr-FR')} • Télécharger</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                      <span style={{ fontWeight: 600 }}>{doc.title}</span>
+                      <span className="badge" style={{ background: 'var(--primary-light)', color: 'var(--primary)', padding: '0.1rem 0.4rem', fontSize: '0.7rem' }}>
+                        {doc.category}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Ajouté le {new Date(doc.created_at).toLocaleDateString('fr-FR')} • Cliquez pour télécharger</p>
                   </div>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 600 }}>✓ Signé</span>
                 </div>
               ))}
-              {documents.length === 0 && (
+              {documents.filter(d => !d.visible_to.includes('all') && d.visible_to.includes(currentUser?.role || '')).length === 0 && (
                 <p style={{ fontSize: '0.8rem', color: 'var(--secondary)', textAlign: 'center', padding: '1rem' }}>
-                  Aucun document enregistré.
+                  Aucun document privé vous concernant.
                 </p>
               )}
             </div>

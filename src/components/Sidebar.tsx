@@ -34,6 +34,9 @@ export default function Sidebar() {
         <Link href="/equipe" className={`nav-link ${pathname === '/equipe' ? 'active' : ''}`}>
           <span className="nav-icon">👥</span> Équipe
         </Link>
+        <Link href="/documents" className={`nav-link ${pathname === '/documents' ? 'active' : ''}`}>
+          <span className="nav-icon">📄</span> Documents
+        </Link>
         <Link href="/boite-a-idees" className={`nav-link ${pathname === '/boite-a-idees' ? 'active' : ''}`}>
           <span className="nav-icon">💡</span> Boîte à idées
         </Link>

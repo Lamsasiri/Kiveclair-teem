@@ -362,3 +362,37 @@ CREATE POLICY "Documents signés: Suppression propriétaire ou fenelon"
 ON public.signed_documents FOR DELETE USING (
   created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
 );
+
+-- ==========================================
+-- GESTION DOCUMENTAIRE CENTRALISÉE
+-- ==========================================
+
+-- Table: documents
+CREATE TABLE public.documents (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text NOT NULL,
+  category text NOT NULL DEFAULT 'Autre',
+  file_path text NOT NULL,
+  file_name text NOT NULL,
+  visible_to text[] NOT NULL DEFAULT ARRAY['all'],
+  uploaded_by uuid REFERENCES public.profiles(id),
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
+
+-- Tout le monde peut voir les documents qui lui sont destinés (soit 'all', soit son rôle spécifique)
+CREATE POLICY "Documents: Lecture ciblée" ON public.documents
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles 
+      WHERE id = auth.uid() 
+      AND (role = ANY(public.documents.visible_to) OR 'all' = ANY(public.documents.visible_to))
+    )
+  );
+
+-- Seul Fénelon peut ajouter/modifier/supprimer des documents
+CREATE POLICY "Documents: CRUD admin" ON public.documents
+  FOR ALL USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  );

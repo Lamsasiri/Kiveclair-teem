@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/AuthContext";
+import { getCommentFallbackKey, isMissingTableError, SYSTEM_COMMENT_STATUS } from "@/lib/compat";
 
 type Comment = {
   id: string;
@@ -14,6 +15,13 @@ type Comment = {
     initials: string;
     title: string;
   };
+};
+
+type FallbackCommentRow = {
+  id: string;
+  detail: string | null;
+  created_at: string;
+  created_by: string | null;
 };
 
 type CommentsModalProps = {
@@ -56,7 +64,29 @@ export default function CommentsModal({
     if (fetchError) {
       console.error("Erreur récupération commentaires:", fetchError);
       setComments([]);
-      setErrorMessage(`Impossible de charger les commentaires pour le moment : ${fetchError.message}`);
+      if (isMissingTableError(fetchError, "comments")) {
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from('tasks')
+          .select('id, detail, created_at, created_by')
+          .eq('statut', SYSTEM_COMMENT_STATUS)
+          .eq('responsable', getCommentFallbackKey(entityType, entityId))
+          .order('created_at', { ascending: true });
+
+        if (fallbackError) {
+          setErrorMessage(`Impossible de charger les commentaires pour le moment : ${fallbackError.message}`);
+        } else {
+          setComments(((fallbackData || []) as FallbackCommentRow[]).map((row) => ({
+            id: row.id,
+            content: row.detail || "",
+            created_at: row.created_at,
+            created_by: row.created_by,
+          })));
+          setLoading(false);
+          return;
+        }
+      } else {
+        setErrorMessage(`Impossible de charger les commentaires pour le moment : ${fetchError.message}`);
+      }
     }
     if (data) {
       const rows = data as Comment[];
@@ -118,6 +148,24 @@ export default function CommentsModal({
     const { error } = await supabase.from('comments').insert([commentData]);
 
     if (!error) {
+      setNewComment("");
+      void fetchComments();
+    } else if (isMissingTableError(error, "comments")) {
+      const { error: fallbackError } = await supabase.from('tasks').insert([{
+        titre: "Commentaire",
+        detail: newComment.trim(),
+        responsable: getCommentFallbackKey(entityType, entityId),
+        deadline: entityType,
+        urgent: false,
+        statut: SYSTEM_COMMENT_STATUS,
+        created_by: currentUser.id
+      }]);
+
+      if (fallbackError) {
+        setErrorMessage(`Erreur lors de l'envoi du commentaire : ${fallbackError.message}`);
+        return;
+      }
+
       setNewComment("");
       void fetchComments();
     } else {

@@ -1,8 +1,10 @@
 -- Correctif production Kiveclair Teem
--- À exécuter dans Supabase SQL Editor pour activer la boîte à idées et les commentaires.
+-- À exécuter dans Supabase SQL Editor pour réaligner la base de production avec le code.
 -- Script idempotent : il ne casse pas les tables/policies si elles existent déjà.
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+ALTER TABLE public.events ADD COLUMN IF NOT EXISTS month_key text;
 
 CREATE TABLE IF NOT EXISTS public.propositions (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -23,13 +25,31 @@ CREATE TABLE IF NOT EXISTS public.comments (
   CONSTRAINT valid_entity_type CHECK (entity_type IN ('proposition', 'task'))
 );
 
+CREATE TABLE IF NOT EXISTS public.documents (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text NOT NULL,
+  category text NOT NULL DEFAULT 'Autre',
+  file_path text NOT NULL,
+  file_name text NOT NULL,
+  visible_to text[] NOT NULL DEFAULT ARRAY['all'],
+  uploaded_by uuid REFERENCES public.profiles(id),
+  created_at timestamptz DEFAULT now()
+);
+
 ALTER TABLE public.propositions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS propositions_created_by_idx ON public.propositions(created_by);
 CREATE INDEX IF NOT EXISTS propositions_created_at_idx ON public.propositions(created_at DESC);
 CREATE INDEX IF NOT EXISTS comments_entity_idx ON public.comments(entity_type, entity_id, created_at);
 CREATE INDEX IF NOT EXISTS comments_created_by_idx ON public.comments(created_by);
+CREATE INDEX IF NOT EXISTS documents_uploaded_by_idx ON public.documents(uploaded_by);
+CREATE INDEX IF NOT EXISTS documents_created_at_idx ON public.documents(created_at DESC);
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('documents', 'documents', false)
+ON CONFLICT (id) DO NOTHING;
 
 DO $$
 BEGIN
@@ -106,6 +126,62 @@ BEGIN
     CREATE POLICY "Comments: Suppression propriétaire ou fenelon"
     ON public.comments FOR DELETE USING (
       created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'documents' AND policyname = 'Documents: Lecture ciblée'
+  ) THEN
+    CREATE POLICY "Documents: Lecture ciblée"
+    ON public.documents FOR SELECT USING (
+      EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid()
+        AND (role = ANY(public.documents.visible_to) OR 'all' = ANY(public.documents.visible_to))
+      )
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'documents' AND policyname = 'Documents: CRUD admin'
+  ) THEN
+    CREATE POLICY "Documents: CRUD admin"
+    ON public.documents FOR ALL USING (
+      EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+    ) WITH CHECK (
+      EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Documents bucket: lecture authentifiée'
+  ) THEN
+    CREATE POLICY "Documents bucket: lecture authentifiée"
+    ON storage.objects FOR SELECT USING (
+      bucket_id = 'documents' AND auth.role() = 'authenticated'
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Documents bucket: insertion authentifiée'
+  ) THEN
+    CREATE POLICY "Documents bucket: insertion authentifiée"
+    ON storage.objects FOR INSERT WITH CHECK (
+      bucket_id = 'documents' AND auth.role() = 'authenticated'
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Documents bucket: suppression authentifiée'
+  ) THEN
+    CREATE POLICY "Documents bucket: suppression authentifiée"
+    ON storage.objects FOR DELETE USING (
+      bucket_id = 'documents' AND auth.role() = 'authenticated'
     );
   END IF;
 END $$;

@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
 import { FINANCE_SETTING_KEYS, loadFinanceSettings } from "@/lib/settings";
+import { isMissingTableError, SYSTEM_IDEA_RESPONSIBLE, SYSTEM_IDEA_STATUS } from "@/lib/compat";
 
 type Proposition = {
   id: string;
@@ -17,6 +18,15 @@ type Proposition = {
     name: string;
     initials: string;
   };
+};
+
+type FallbackIdeaRow = {
+  id: string;
+  titre: string;
+  detail: string | null;
+  deadline: string | null;
+  created_at: string;
+  created_by: string | null;
 };
 
 type EventData = {
@@ -110,6 +120,28 @@ export default function Home() {
 
     if (error) {
       console.error("Erreur récupération dernière proposition:", error);
+      if (isMissingTableError(error, "propositions")) {
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from('tasks')
+          .select('id, titre, detail, deadline, created_at, created_by')
+          .eq('statut', SYSTEM_IDEA_STATUS)
+          .eq('responsable', SYSTEM_IDEA_RESPONSIBLE)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (fallbackError || !fallbackData) return;
+
+        const row = fallbackData as FallbackIdeaRow;
+        setLatestProp({
+          id: row.id,
+          titre: row.titre,
+          description: row.detail || "",
+          statut: row.deadline || "en attente",
+          created_at: row.created_at,
+          created_by: row.created_by,
+        });
+      }
       return;
     }
 

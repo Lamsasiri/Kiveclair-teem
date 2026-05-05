@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
+import { isMissingTableError, SYSTEM_IDEA_RESPONSIBLE, SYSTEM_IDEA_STATUS } from "@/lib/compat";
 
 type Proposition = {
   id: string;
@@ -16,6 +17,16 @@ type Proposition = {
     name: string;
     initials: string;
   };
+  source?: "propositions" | "tasks";
+};
+
+type FallbackIdeaRow = {
+  id: string;
+  titre: string;
+  detail: string | null;
+  deadline: string | null;
+  created_at: string;
+  created_by: string | null;
 };
 
 export default function BoiteAIdeesPage() {
@@ -43,7 +54,32 @@ export default function BoiteAIdeesPage() {
     
     if (fetchError) {
       console.error("Erreur récupération propositions:", fetchError);
-      setErrorMessage(`Impossible de charger les propositions pour le moment : ${fetchError.message}`);
+      if (isMissingTableError(fetchError, "propositions")) {
+        const { data: fallbackData, error: fallbackError } = await supabase
+          .from('tasks')
+          .select('id, titre, detail, deadline, created_at, created_by')
+          .eq('statut', SYSTEM_IDEA_STATUS)
+          .eq('responsable', SYSTEM_IDEA_RESPONSIBLE)
+          .order('created_at', { ascending: false });
+
+        if (fallbackError) {
+          console.error("Erreur récupération propositions de secours:", fallbackError);
+          setErrorMessage(`Impossible de charger les propositions pour le moment : ${fallbackError.message}`);
+        } else {
+          const rows = (fallbackData || []) as FallbackIdeaRow[];
+          setPropositions(rows.map((row) => ({
+            id: row.id,
+            titre: row.titre,
+            description: row.detail || "",
+            statut: row.deadline || "en attente",
+            created_at: row.created_at,
+            created_by: row.created_by,
+            source: "tasks",
+          })));
+        }
+      } else {
+        setErrorMessage(`Impossible de charger les propositions pour le moment : ${fetchError.message}`);
+      }
     }
     if (data) {
       const rows = data as Proposition[];
@@ -70,6 +106,7 @@ export default function BoiteAIdeesPage() {
 
           setPropositions(rows.map((row) => ({
             ...row,
+            source: "propositions",
             profiles: row.created_by ? profilesById.get(row.created_by) : undefined,
           })));
         }
@@ -86,7 +123,10 @@ export default function BoiteAIdeesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Supprimer cette proposition ?")) return;
-    const { error } = await supabase.from('propositions').delete().eq('id', id);
+    const target = propositions.find((prop) => prop.id === id);
+    const { error } = target?.source === "tasks"
+      ? await supabase.from('tasks').delete().eq('id', id)
+      : await supabase.from('propositions').delete().eq('id', id);
     if (!error) {
       fetchPropositions();
     } else {
@@ -110,6 +150,25 @@ export default function BoiteAIdeesPage() {
       setDescription("");
       setIsNewIdeaModalOpen(false);
       fetchPropositions();
+    } else if (isMissingTableError(error, "propositions")) {
+      const { error: fallbackError } = await supabase.from('tasks').insert([{
+        titre,
+        detail: description,
+        responsable: SYSTEM_IDEA_RESPONSIBLE,
+        deadline: "en attente",
+        urgent: false,
+        statut: SYSTEM_IDEA_STATUS,
+        created_by: currentUser.id
+      }]);
+
+      if (!fallbackError) {
+        setTitre("");
+        setDescription("");
+        setIsNewIdeaModalOpen(false);
+        fetchPropositions();
+      } else {
+        alert("Erreur lors de la création de la proposition : " + fallbackError.message);
+      }
     } else {
       alert("Erreur lors de la création de la proposition : " + error.message);
     }
