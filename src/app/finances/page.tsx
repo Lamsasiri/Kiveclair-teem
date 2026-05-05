@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { supabase } from "@/lib/supabase";
+import { FINANCE_SETTING_KEYS, loadFinanceSettings } from "@/lib/settings";
 
 type Expense = {
   id: string; // uuid
@@ -26,6 +27,18 @@ type Swap = {
   done_by?: string;
 };
 
+function parseMoney(value: string) {
+  const normalized = value.replace(/[^0-9.-]/g, "");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatMoney(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
 export default function FinancesPage() {
   const { currentUser, loading: authLoading } = useAuth();
   const [editingExp, setEditingExp] = useState<Expense | null>(null);
@@ -33,27 +46,41 @@ export default function FinancesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [swaps, setSwaps] = useState<Swap[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Solde depuis les paramètres (localStorage)
   const [treasuryBTC, setTreasuryBTC] = useState(0.084);
-  const [fondsOp, setFondsOp] = useState("1,165");
+  const [fondsOp, setFondsOp] = useState("1165");
 
   useEffect(() => {
-    const savedBTC = localStorage.getItem('kiveclair_tresorerie_btc');
-    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
-    if (savedBTC) setTreasuryBTC(parseFloat(savedBTC) || 0.084);
-    if (savedFonds) setFondsOp(Number(savedFonds).toLocaleString('en-US'));
+    void (async () => {
+      const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
+      setTreasuryBTC(parseFloat(settings.kiveclair_tresorerie_btc) || 0.084);
+      setFondsOp(settings.kiveclair_fonds_op);
+    })();
   }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const [txRes, swapsRes] = await Promise.all([
       supabase.from('transactions').select('*').order('created_at', { ascending: false }),
       supabase.from('swaps').select('*').order('created_at', { ascending: false })
     ]);
-    
-    if (txRes.data) setExpenses(txRes.data as Expense[]);
-    if (swapsRes.data) setSwaps(swapsRes.data as Swap[]);
+
+    if (txRes.error) {
+      console.error("Erreur récupération transactions:", txRes.error);
+      setErrorMessage("Impossible de charger les transactions pour le moment.");
+    } else if (txRes.data) {
+      setExpenses(txRes.data as Expense[]);
+    }
+
+    if (swapsRes.error) {
+      console.error("Erreur récupération swaps:", swapsRes.error);
+      setErrorMessage("Impossible de charger l'historique des swaps pour le moment.");
+    } else if (swapsRes.data) {
+      setSwaps(swapsRes.data as Swap[]);
+    }
     setLoading(false);
   }, []);
 
@@ -87,10 +114,17 @@ export default function FinancesPage() {
     if (editingExp.id === "new") {
       const newExp = { ...editingExp };
       delete (newExp as Partial<Expense>).id;
-      const { error } = await supabase.from('transactions').insert([{ ...newExp, created_by: currentUser.id }]);
+      const { error } = await supabase.from('transactions').insert([{
+        ...newExp,
+        montant: parseMoney(newExp.montant),
+        created_by: currentUser.id
+      }]);
       saveError = error;
     } else {
-      const { error } = await supabase.from('transactions').update(editingExp).eq('id', editingExp.id);
+      const { error } = await supabase.from('transactions').update({
+        ...editingExp,
+        montant: parseMoney(editingExp.montant),
+      }).eq('id', editingExp.id);
       saveError = error;
     }
     
@@ -110,7 +144,7 @@ export default function FinancesPage() {
 
   const totalSpent = expenses.reduce((acc, curr) => {
     if (curr.type === 'debit') {
-      return acc + parseFloat(curr.montant.replace('$', '').trim() || "0");
+      return acc + parseMoney(curr.montant);
     }
     return acc;
   }, 0);
@@ -146,19 +180,23 @@ export default function FinancesPage() {
 
         <div className="stat-card success animate-in">
           <p className="stat-label">Fonds Opérationnel</p>
-          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${fondsOp}</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${formatMoney(parseMoney(fondsOp))}</p>
           <p className="stat-detail">USDT (2 mois)</p>
         </div>
 
         <div className="stat-card info animate-in">
           <p className="stat-label">Dépenses</p>
-          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${totalSpent}</p>
+          <p className="stat-value" style={{ fontSize: '1.5rem' }}>${formatMoney(totalSpent)}</p>
           <p className="stat-detail">Total débits</p>
         </div>
       </div>
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--secondary)' }}>Chargement...</div>
+      ) : errorMessage ? (
+        <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--danger)', background: '#fef2f2', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+          {errorMessage}
+        </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.25rem' }}>
           
@@ -175,9 +213,9 @@ export default function FinancesPage() {
               Historique des Swaps
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {swaps.map(swap => {
-                const btcVal = swap.btc_amount ? `${swap.btc_amount} ₿` : (swap.btc || '?');
-                const usdtVal = swap.usdt_amount ? `$${Number(swap.usdt_amount).toLocaleString('en-US')}` : (swap.usdt || '?');
+                  {swaps.map(swap => {
+                    const btcVal = swap.btc_amount ? `${swap.btc_amount} ₿` : (swap.btc || '?');
+                    const usdtVal = swap.usdt_amount ? `$${Number(swap.usdt_amount).toLocaleString('en-US')}` : (swap.usdt || '?');
                 const dateVal = swap.date_str || swap.swap_date || '';
                 const parVal = swap.par || swap.done_by || '';
                 return (
@@ -221,13 +259,13 @@ export default function FinancesPage() {
                       style={{ cursor: isMiniAdmin ? 'pointer' : 'default' }}
                       title={isMiniAdmin ? "Cliquez pour modifier" : ""}
                     >
-                      <td>{exp.date_str}</td>
-                      <td>{exp.description}</td>
+                      <td data-label="Date">{exp.date_str}</td>
+                      <td data-label="Description">{exp.description}</td>
                       <td style={{ color: exp.type === 'debit' ? 'var(--danger)' : 'var(--success)', fontWeight: 600 }}>
-                        {exp.type === 'debit' ? '-' : '+'}{exp.montant}
+                        {exp.type === 'debit' ? '-' : '+'}${formatMoney(parseMoney(exp.montant))}
                       </td>
-                      <td><span className="badge ia" style={{ fontSize: '0.7rem' }}>{exp.categorie}</span></td>
-                      <td>{exp.par}</td>
+                      <td data-label="Catégorie"><span className="badge ia" style={{ fontSize: '0.7rem' }}>{exp.categorie}</span></td>
+                      <td data-label="Par">{exp.par}</td>
                     </tr>
                   ))}
                   {expenses.length === 0 && (
@@ -258,10 +296,10 @@ export default function FinancesPage() {
                   <input type="text" className="form-input" value={editingExp.description} onChange={e => setEditingExp({...editingExp, description: e.target.value})} autoFocus />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <div className="form-group">
-                    <label>Montant (USDT)</label>
-                    <input type="text" className="form-input" value={editingExp.montant} onChange={e => setEditingExp({...editingExp, montant: e.target.value})} placeholder="Ex: $150" />
-                  </div>
+                <div className="form-group">
+                  <label>Montant (USDT)</label>
+                  <input type="number" step="0.01" className="form-input" value={editingExp.montant} onChange={e => setEditingExp({...editingExp, montant: e.target.value})} placeholder="Ex: 150" />
+                </div>
                   <div className="form-group">
                     <label>Date</label>
                     <input type="text" className="form-input" value={editingExp.date_str} onChange={e => setEditingExp({...editingExp, date_str: e.target.value})} placeholder="Ex: 10 Mai" />
@@ -284,7 +322,11 @@ export default function FinancesPage() {
               <div className="modal-footer">
                 {editingExp.id !== "new" && (
                   <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
-                    await supabase.from('transactions').delete().eq('id', editingExp.id);
+                    const { error } = await supabase.from('transactions').delete().eq('id', editingExp.id);
+                    if (error) {
+                      alert("Erreur lors de la suppression : " + error.message);
+                      return;
+                    }
                     setEditingExp(null);
                     fetchData();
                   }}>Supprimer</button>

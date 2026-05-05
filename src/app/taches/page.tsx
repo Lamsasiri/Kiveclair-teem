@@ -59,16 +59,22 @@ export default function TachesPage() {
       const { error } = await supabase
         .from('tasks')
         .insert([{ ...newTaskData, created_by: currentUser.id }]);
-      
-      if (!error) fetchTasks();
+      if (error) {
+        alert("Erreur lors de la création de la tâche : " + error.message);
+        return;
+      }
+      fetchTasks();
     } else {
       // Update
       const { error } = await supabase
         .from('tasks')
         .update(editingTask)
         .eq('id', editingTask.id);
-      
-      if (!error) fetchTasks();
+      if (error) {
+        alert("Erreur lors de la mise à jour de la tâche : " + error.message);
+        return;
+      }
+      fetchTasks();
     }
     
     setEditingTask(null);
@@ -81,8 +87,12 @@ export default function TachesPage() {
       <div
         key={task.id}
         className={`kanban-card ${priorityClass}`}
-        onClick={() => setEditingTask(task)}
-        title="Cliquez pour modifier"
+        onClick={() => {
+          if (currentUser?.role === 'fenelon' || task.created_by === currentUser?.id) {
+            setEditingTask(task);
+          }
+        }}
+        title={(currentUser?.role === 'fenelon' || task.created_by === currentUser?.id) ? "Cliquez pour modifier" : "Lecture seule"}
       >
         <h4 style={{ textDecoration: task.statut === "done" ? 'line-through' : undefined }}>
           {task.titre}
@@ -214,7 +224,11 @@ export default function TachesPage() {
                 {editingTask.id !== "new" && (currentUser?.role === 'fenelon' || editingTask.created_by === currentUser?.id) && (
                   <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
                     if (confirm("Supprimer cette tâche ?")) {
-                      await supabase.from('tasks').delete().eq('id', editingTask.id);
+                      const { error } = await supabase.from('tasks').delete().eq('id', editingTask.id);
+                      if (error) {
+                        alert("Erreur lors de la suppression de la tâche : " + error.message);
+                        return;
+                      }
                       setEditingTask(null);
                       fetchTasks();
                     }

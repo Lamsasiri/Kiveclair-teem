@@ -27,6 +27,7 @@ CREATE TABLE public.events (
   intervenant text,
   lieu text,
   statut text DEFAULT 'tbd',
+  month_key text,
   created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
   created_by uuid REFERENCES public.profiles(id)
 );
@@ -108,17 +109,39 @@ ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Lecture des profils pour tous les utilisateurs authentifiés" 
 ON public.profiles FOR SELECT USING (auth.role() = 'authenticated');
 
--- Tâches : Tout utilisateur authentifié peut lire, insérer, modifier, supprimer
-CREATE POLICY "Tâches: CRUD pour tous" 
-ON public.tasks FOR ALL USING (auth.role() = 'authenticated');
+-- Tâches : tout utilisateur authentifié peut lire et créer, mais seuls le créateur ou Fénelon peuvent modifier/supprimer
+CREATE POLICY "Tâches: Lecture pour tous" 
+ON public.tasks FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Tâches: Insertion pour tous" 
+ON public.tasks FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Tâches: Modification propriétaire ou fenelon" 
+ON public.tasks FOR UPDATE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+) WITH CHECK (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+CREATE POLICY "Tâches: Suppression propriétaire ou fenelon" 
+ON public.tasks FOR DELETE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
 
 -- Événements (Agenda) : Tout le monde peut lire.
 CREATE POLICY "Événements: Lecture pour tous" 
 ON public.events FOR SELECT USING (auth.role() = 'authenticated');
 
--- Événements : Seuls fenelon, gloire, stewart peuvent modifier/insérer
+-- Événements : Seuls fenelon, gloire, stewart peuvent modifier
+CREATE POLICY "Événements: Insertion restreinte" 
+ON public.events FOR INSERT WITH CHECK (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'gloire', 'stewart'))
+);
 CREATE POLICY "Événements: Modification restreinte" 
-ON public.events FOR ALL USING (
+ON public.events FOR UPDATE USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'gloire', 'stewart'))
+) WITH CHECK (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'gloire', 'stewart'))
+);
+CREATE POLICY "Événements: Suppression restreinte" 
+ON public.events FOR DELETE USING (
   EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'gloire', 'stewart'))
 );
 
@@ -273,11 +296,65 @@ CREATE TABLE public.comments (
 ALTER TABLE public.propositions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
 
--- Propositions : Tout utilisateur authentifié peut lire, insérer et modifier (ses propres ou tout si admin, mais faisons simple pour le moment : CRUD pour tous les authentifiés)
-CREATE POLICY "Propositions: CRUD pour tous" 
-ON public.propositions FOR ALL USING (auth.role() = 'authenticated');
+-- Propositions : lecture et création pour tous les authentifiés, modifications réservées au créateur ou à Fénelon
+CREATE POLICY "Propositions: Lecture pour tous" 
+ON public.propositions FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Propositions: Insertion pour tous" 
+ON public.propositions FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Propositions: Modification propriétaire ou fenelon" 
+ON public.propositions FOR UPDATE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+) WITH CHECK (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+CREATE POLICY "Propositions: Suppression propriétaire ou fenelon" 
+ON public.propositions FOR DELETE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
 
--- Comments : Tout utilisateur authentifié peut lire et insérer
-CREATE POLICY "Comments: CRUD pour tous" 
-ON public.comments FOR ALL USING (auth.role() = 'authenticated');
+-- Comments : lecture et création pour tous les authentifiés, suppression réservée au créateur ou à Fénelon
+CREATE POLICY "Comments: Lecture pour tous" 
+ON public.comments FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Comments: Insertion pour tous" 
+ON public.comments FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Comments: Modification propriétaire ou fenelon" 
+ON public.comments FOR UPDATE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+) WITH CHECK (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+CREATE POLICY "Comments: Suppression propriétaire ou fenelon" 
+ON public.comments FOR DELETE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
 
+-- Table: signed_documents (Documents signés)
+CREATE TABLE public.signed_documents (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  title text NOT NULL,
+  file_path text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  created_by uuid REFERENCES public.profiles(id)
+);
+
+ALTER TABLE public.signed_documents ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Documents signés: Lecture propriétaire ou fenelon" 
+ON public.signed_documents FOR SELECT USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+
+CREATE POLICY "Documents signés: Insertion pour tous" 
+ON public.signed_documents FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Documents signés: Modification propriétaire ou fenelon" 
+ON public.signed_documents FOR UPDATE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+) WITH CHECK (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+
+CREATE POLICY "Documents signés: Suppression propriétaire ou fenelon" 
+ON public.signed_documents FOR DELETE USING (
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);

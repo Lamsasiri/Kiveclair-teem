@@ -40,9 +40,11 @@ export default function CommentsModal({
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchComments = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const { data, error: fetchError } = await supabase
       .from('comments')
       .select(`
@@ -57,6 +59,7 @@ export default function CommentsModal({
 
     if (fetchError) {
       console.error("Erreur récupération commentaires:", fetchError);
+      setErrorMessage("Impossible de charger les commentaires pour le moment.");
     }
     if (data) {
       setComments(data as unknown as Comment[]);
@@ -92,6 +95,8 @@ export default function CommentsModal({
     if (!error) {
       setNewComment("");
       void fetchComments();
+    } else {
+      setErrorMessage(`Erreur lors de l'envoi du commentaire : ${error.message}`);
     }
   }, [currentUser, entityId, entityType, fetchComments, newComment]);
 
@@ -144,6 +149,12 @@ export default function CommentsModal({
           )}
 
           <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', color: 'var(--text-main)' }}>Commentaires</h3>
+
+          {errorMessage && (
+            <div style={{ marginBottom: '1rem', padding: '0.9rem 1rem', borderRadius: '8px', backgroundColor: '#fef2f2', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: '0.9rem' }}>
+              {errorMessage}
+            </div>
+          )}
           
           {loading ? (
             <p style={{ textAlign: 'center', color: 'var(--secondary)', fontSize: '0.9rem', padding: '2rem' }}>Chargement...</p>

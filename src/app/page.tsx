@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import CommentsModal from "@/components/CommentsModal";
+import { FINANCE_SETTING_KEYS, loadFinanceSettings } from "@/lib/settings";
 
 type Proposition = {
   id: string;
@@ -28,31 +29,43 @@ export default function Home() {
 
   const fetchLatestProposition = useCallback(async () => {
     if (!currentUser) return;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('propositions')
       .select(`id, titre, description, statut, created_at, profiles(name, initials)`)
       .order('created_at', { ascending: false })
       .limit(1)
-      .single();
-    
+      .maybeSingle();
+
+    if (error) {
+      console.error("Erreur récupération dernière proposition:", error);
+      return;
+    }
+
     if (data) {
       setLatestProp(data as unknown as Proposition);
     }
   }, [currentUser]);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      void fetchLatestProposition();
-    });
-    // Charger les paramètres financiers depuis localStorage
-    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
-    const savedBudget = localStorage.getItem('kiveclair_budget_annuel');
-    if (savedFonds) setFondsOp(savedFonds);
-    if (savedBudget) setBudgetAnnuel(savedBudget);
-    // Compter les tâches urgentes depuis Supabase
-    supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('urgent', true).eq('statut', 'todo').then(({ count }) => {
+    void (async () => {
+      await fetchLatestProposition();
+      const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
+      setFondsOp(settings.kiveclair_fonds_op);
+      setBudgetAnnuel(settings.kiveclair_budget_annuel);
+
+      const { count, error } = await supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('urgent', true)
+        .eq('statut', 'todo');
+
+      if (error) {
+        console.error("Erreur comptage tâches urgentes:", error);
+        return;
+      }
+
       if (count !== null) setUrgentCount(count);
-    });
+    })();
   }, [fetchLatestProposition]);
 
   if (loading) return null;
@@ -162,7 +175,7 @@ export default function Home() {
             </thead>
             <tbody>
               <tr>
-                <td colSpan={4} style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
+                <td colSpan={4} data-label="Programme" style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
                   Consultez l&apos;onglet Agenda pour voir le programme complet.
                 </td>
               </tr>

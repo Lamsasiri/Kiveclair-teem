@@ -26,14 +26,17 @@ export default function EquipePage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isAddingVault, setIsAddingVault] = useState(false);
   const [editingVault, setEditingVault] = useState<VaultItem | null>(null);
 
   const fetchVault = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const { data, error: fetchError } = await supabase.from('vault').select('*').order('name');
     if (fetchError) {
       console.error("Erreur récupération coffre-fort:", fetchError);
+      setErrorMessage("Impossible de charger le coffre-fort pour le moment.");
     }
     if (data) setVaultItems(data as VaultItem[]);
     setLoading(false);
@@ -161,6 +164,10 @@ export default function EquipePage() {
         
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--secondary)' }}>Ouverture du coffre-fort...</div>
+        ) : errorMessage ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--danger)', background: '#fef2f2', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+            {errorMessage}
+          </div>
         ) : (
           <div className="table-wrapper">
             <table>

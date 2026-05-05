@@ -3,6 +3,7 @@
 import { useAuth } from "@/lib/AuthContext";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { FINANCE_SETTING_KEYS, loadFinanceSettings, saveFinanceSettings } from "@/lib/settings";
 
 type Document = {
   id: string;
@@ -23,34 +24,46 @@ export default function ProfilPage() {
 
   // Charger les paramètres depuis localStorage au montage
   useEffect(() => {
-    const savedBudget = localStorage.getItem('kiveclair_budget_annuel');
-    const savedFonds = localStorage.getItem('kiveclair_fonds_op');
-    const savedBTC = localStorage.getItem('kiveclair_tresorerie_btc');
-    if (savedBudget) setBudgetAnnuel(savedBudget);
-    if (savedFonds) setFondsOp(savedFonds);
-    if (savedBTC) setTresorerieBTC(savedBTC);
+    void (async () => {
+      const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
+      setBudgetAnnuel(settings.kiveclair_budget_annuel);
+      setFondsOp(settings.kiveclair_fonds_op);
+      setTresorerieBTC(settings.kiveclair_tresorerie_btc);
+    })();
   }, []);
 
   // Sauvegarder automatiquement dans localStorage
-  const handleSettingChange = (key: string, value: string, setter: (v: string) => void) => {
+  const handleSettingChange = async (key: "kiveclair_budget_annuel" | "kiveclair_fonds_op" | "kiveclair_tresorerie_btc", value: string, setter: (v: string) => void) => {
     setter(value);
-    localStorage.setItem(key, value);
+    const error = await saveFinanceSettings({ [key]: value });
+    if (error) {
+      alert("Erreur lors de la sauvegarde des paramètres : " + error.message);
+      return;
+    }
     setSettingsSaved(true);
     setTimeout(() => setSettingsSaved(false), 2000);
   };
 
   const [documents, setDocuments] = useState<Document[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
 
   const fetchDocuments = useCallback(async () => {
     if (!currentUser?.id) return;
+    setDocumentsError(null);
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('signed_documents')
       .select('*')
       .eq('created_by', currentUser.id)
       .order('created_at', { ascending: false });
-    
+
+    if (error) {
+      console.error("Erreur récupération documents signés:", error);
+      setDocumentsError("Impossible de charger vos documents signés pour le moment.");
+      return;
+    }
+
     if (data) setDocuments(data as Document[]);
   }, [currentUser]);
 
@@ -67,7 +80,7 @@ export default function ProfilPage() {
     setUploading(true);
     
     const fileExt = file.name.split('.').pop();
-    const fileName = `${Math.random()}.${fileExt}`;
+    const fileName = `${crypto.randomUUID()}.${fileExt}`;
     const filePath = `${currentUser.id}/${fileName}`;
     
     // Upload to Storage
@@ -89,6 +102,9 @@ export default function ProfilPage() {
       
     if (!dbError) {
       void fetchDocuments();
+    } else {
+      await supabase.storage.from('documents').remove([filePath]);
+      alert("Erreur lors de l'enregistrement du document");
     }
     
     setUploading(false);
@@ -161,6 +177,12 @@ export default function ProfilPage() {
               </label>
             </div>
 
+            {documentsError && (
+              <div style={{ marginBottom: '1rem', padding: '0.9rem 1rem', borderRadius: '8px', backgroundColor: '#fef2f2', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: '0.9rem' }}>
+                {documentsError}
+              </div>
+            )}
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {documents.map(doc => (
                 <div key={doc.id} onClick={() => handleDownload(doc.file_path)} style={{
@@ -198,19 +220,19 @@ export default function ProfilPage() {
                 <div className="form-grid">
                   <div className="form-group">
                     <label>Trésorerie Principale (BTC)</label>
-                    <input type="text" className="form-input" value={tresorerieBTC} onChange={(e) => handleSettingChange('kiveclair_tresorerie_btc', e.target.value, setTresorerieBTC)} placeholder="Ex: 0.084" />
+                    <input type="text" className="form-input" value={tresorerieBTC} onChange={(e) => void handleSettingChange('kiveclair_tresorerie_btc', e.target.value, setTresorerieBTC)} placeholder="Ex: 0.084" />
                     <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Cold Wallet en BTC</span>
                   </div>
                   <div className="form-group">
                     <label>Fonds Opérationnel (USDT)</label>
-                    <input type="text" className="form-input" value={fondsOp} onChange={(e) => handleSettingChange('kiveclair_fonds_op', e.target.value, setFondsOp)} placeholder="Ex: 1165" />
+                    <input type="text" className="form-input" value={fondsOp} onChange={(e) => void handleSettingChange('kiveclair_fonds_op', e.target.value, setFondsOp)} placeholder="Ex: 1165" />
                     <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Solde du Hot Wallet en USDT</span>
                   </div>
                 </div>
                 <div className="form-grid">
                   <div className="form-group">
                     <label>Budget Total Annuel (USD)</label>
-                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => handleSettingChange('kiveclair_budget_annuel', e.target.value, setBudgetAnnuel)} />
+                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => void handleSettingChange('kiveclair_budget_annuel', e.target.value, setBudgetAnnuel)} />
                   </div>
                   <div className="form-group">
                     <label>Fonds de Rémunération Annuel (USD)</label>

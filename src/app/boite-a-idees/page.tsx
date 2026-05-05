@@ -22,6 +22,7 @@ export default function BoiteAIdeesPage() {
   const { currentUser } = useAuth();
   const [propositions, setPropositions] = useState<Proposition[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   // Modal state
   const [selectedProp, setSelectedProp] = useState<Proposition | null>(null);
@@ -34,6 +35,7 @@ export default function BoiteAIdeesPage() {
 
   const fetchPropositions = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const { data, error: fetchError } = await supabase
       .from('propositions')
       .select(`
@@ -44,6 +46,7 @@ export default function BoiteAIdeesPage() {
     
     if (fetchError) {
       console.error("Erreur récupération propositions:", fetchError);
+      setErrorMessage("Impossible de charger les propositions pour le moment.");
     }
     if (data) {
       setPropositions(data as unknown as Proposition[]);
@@ -112,6 +115,10 @@ export default function BoiteAIdeesPage() {
           
           {loading ? (
             <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--secondary)' }}>Chargement des idées...</div>
+          ) : errorMessage ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--danger)', backgroundColor: '#fef2f2', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+              {errorMessage}
+            </div>
           ) : propositions.length === 0 ? (
             <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--secondary)', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px dashed var(--border-light)' }}>
               <span style={{ fontSize: '2rem', display: 'block', marginBottom: '1rem' }}>💡</span>

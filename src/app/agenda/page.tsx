@@ -25,7 +25,7 @@ type EventData = {
   intervenant: string;
   lieu: string;
   statut: string;
-  month_key: string;
+  month_key?: string | null;
 };
 
 function getStatusLabel(statut: string) {
@@ -42,6 +42,17 @@ function getPoleInfo(key: string) {
   return POLES.find(p => p.key === key) || POLES[0];
 }
 
+function normalizeMonthKey(value: string | null | undefined) {
+  if (value) return value;
+  return "";
+}
+
+function inferMonthKeyFromDateStr(dateStr: string, fallbackYear: number) {
+  const normalized = dateStr.toLowerCase();
+  const index = MONTHS.findIndex((month) => normalized.includes(month.toLowerCase()));
+  return index >= 0 ? `${fallbackYear}-${index}` : "";
+}
+
 export default function AgendaPage() {
   const { currentUser } = useAuth();
   const now = new Date();
@@ -50,9 +61,11 @@ export default function AgendaPage() {
   const [editingEvent, setEditingEvent] = useState<EventData | null>(null);
   const [allEvents, setAllEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const { data, error: fetchError } = await supabase
       .from('events')
       .select('*')
@@ -60,6 +73,7 @@ export default function AgendaPage() {
     
     if (fetchError) {
       console.error("Erreur récupération événements:", fetchError);
+      setErrorMessage("Impossible de charger le calendrier pour le moment.");
     }
     if (data) setAllEvents(data as EventData[]);
     setLoading(false);
@@ -74,8 +88,10 @@ export default function AgendaPage() {
   if (!currentUser) return <div style={{ padding: '2rem', textAlign: 'center' }}>Chargement de la session...</div>;
 
   const monthKey = `${year}-${month}`;
-  // Les anciens seeds de la db n'ont pas de month_key, on filter ceux qui ont month_key ou on fallback sur la logique locale
-  const events = allEvents.filter(e => e.month_key === monthKey);
+  const events = allEvents.filter((e) => {
+    const normalizedKey = normalizeMonthKey(e.month_key) || inferMonthKeyFromDateStr(e.date_str, year);
+    return normalizedKey === monthKey;
+  });
 
   const canEditAgenda = ['fenelon', 'gloire', 'stewart'].includes(currentUser.role);
 
@@ -95,16 +111,26 @@ export default function AgendaPage() {
     if (editingEvent.id === "new") {
       const newEventData = { ...editingEvent };
       delete (newEventData as Partial<EventData>).id;
+      const resolvedMonthKey = normalizeMonthKey(newEventData.month_key) || inferMonthKeyFromDateStr(newEventData.date_str, year) || monthKey;
       const { error } = await supabase
         .from('events')
-        .insert([{ ...newEventData, month_key: monthKey, created_by: currentUser.id }]);
-      if (!error) fetchEvents();
+        .insert([{ ...newEventData, month_key: resolvedMonthKey, created_by: currentUser.id }]);
+      if (error) {
+        alert("Erreur lors de l'enregistrement de l'événement : " + error.message);
+      } else {
+        fetchEvents();
+      }
     } else {
+      const resolvedMonthKey = normalizeMonthKey(editingEvent.month_key) || inferMonthKeyFromDateStr(editingEvent.date_str, year) || monthKey;
       const { error } = await supabase
         .from('events')
-        .update(editingEvent)
+        .update({ ...editingEvent, month_key: resolvedMonthKey })
         .eq('id', editingEvent.id);
-      if (!error) fetchEvents();
+      if (error) {
+        alert("Erreur lors de la mise à jour de l'événement : " + error.message);
+      } else {
+        fetchEvents();
+      }
     }
     setEditingEvent(null);
   };
@@ -142,6 +168,10 @@ export default function AgendaPage() {
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--secondary)' }}>Chargement...</div>
+        ) : errorMessage ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--danger)', background: '#fef2f2', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+            {errorMessage}
+          </div>
         ) : events.length > 0 ? (
           <div className="table-wrapper">
             <table>
@@ -255,7 +285,11 @@ export default function AgendaPage() {
               <div className="modal-footer">
                 {editingEvent.id !== "new" && (
                   <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
-                    await supabase.from('events').delete().eq('id', editingEvent.id);
+                    const { error } = await supabase.from('events').delete().eq('id', editingEvent.id);
+                    if (error) {
+                      alert("Erreur lors de la suppression de l'événement : " + error.message);
+                      return;
+                    }
                     setEditingEvent(null);
                     fetchEvents();
                   }}>Supprimer</button>
