@@ -14,9 +14,24 @@ type Document = {
 export default function ProfilPage() {
   const { currentUser } = useAuth();
   
-  // Simulation de paramètres locaux
+  // Paramètres persistés dans localStorage
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [remunerationPart] = useState("25");
+  const [settingsSaved, setSettingsSaved] = useState(false);
+
+  // Charger le budget depuis localStorage au montage
+  useEffect(() => {
+    const saved = localStorage.getItem('kiveclair_budget_annuel');
+    if (saved) setBudgetAnnuel(saved);
+  }, []);
+
+  // Sauvegarder automatiquement dans localStorage à chaque changement
+  const handleBudgetChange = (value: string) => {
+    setBudgetAnnuel(value);
+    localStorage.setItem('kiveclair_budget_annuel', value);
+    setSettingsSaved(true);
+    setTimeout(() => setSettingsSaved(false), 2000);
+  };
 
   const [documents, setDocuments] = useState<Document[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -177,8 +192,10 @@ export default function ProfilPage() {
                 <div className="form-grid">
                   <div className="form-group">
                     <label>Budget Total Annuel (USD)</label>
-                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => setBudgetAnnuel(e.target.value)} />
-                    <span style={{ fontSize: '0.7rem', color: 'var(--secondary)' }}>Cette valeur s&apos;affiche sur la page Finances</span>
+                    <input type="number" className="form-input" value={budgetAnnuel} onChange={(e) => handleBudgetChange(e.target.value)} />
+                    <span style={{ fontSize: '0.7rem', color: settingsSaved ? 'var(--success)' : 'var(--secondary)' }}>
+                      {settingsSaved ? '✓ Sauvegardé !' : "Cette valeur s'affiche sur la page Finances"}
+                    </span>
                   </div>
                   <div className="form-group">
                     <label>Fonds de Rémunération Annuel (USD)</label>

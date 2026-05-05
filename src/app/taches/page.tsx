@@ -188,12 +188,12 @@ export default function TachesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label>Statut</label>
-                    <select className="form-select" value={editingTask.statut} onChange={e => {
+                    <select className="form-select" value={editingTask.urgent && editingTask.statut === 'todo' ? 'urgent' : editingTask.statut} onChange={e => {
                       const val = e.target.value;
                       if (val === 'urgent') {
                         setEditingTask({...editingTask, statut: 'todo', urgent: true});
                       } else {
-                        setEditingTask({...editingTask, statut: val as Task["statut"]});
+                        setEditingTask({...editingTask, statut: val as Task["statut"], urgent: false});
                       }
                     }}>
                       <option value="todo">À Faire</option>

@@ -122,7 +122,7 @@ export default function AgendaPage() {
           <p className="page-subtitle">Programme des Samedis Kiveclair</p>
         </div>
         {canEditAgenda && (
-          <button className="btn btn-primary" onClick={() => setEditingEvent({ id: "new", date_str: "", pole: "bitcoin", sujet: "", intervenant: "", lieu: "Genesis", statut: "tbd", month_key: monthKey })}>
+          <button className="btn btn-primary" onClick={() => setEditingEvent({ id: "new", date_str: "", pole: "ia", sujet: "", intervenant: "", lieu: "Genesis", statut: "tbd", month_key: monthKey })}>
             + Ajouter un événement
           </button>
         )}

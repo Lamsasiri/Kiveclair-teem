@@ -70,16 +70,25 @@ export default function FinancesPage() {
     e.preventDefault();
     if (!editingExp || !currentUser) return;
     
+    let saveError = null;
+    
     if (editingExp.id === "new") {
       const newExp = { ...editingExp };
       delete (newExp as Partial<Expense>).id;
-      await supabase.from('transactions').insert([{ ...newExp, created_by: currentUser.id }]);
+      const { error } = await supabase.from('transactions').insert([{ ...newExp, created_by: currentUser.id }]);
+      saveError = error;
     } else {
-      await supabase.from('transactions').update(editingExp).eq('id', editingExp.id);
+      const { error } = await supabase.from('transactions').update(editingExp).eq('id', editingExp.id);
+      saveError = error;
+    }
+    
+    if (saveError) {
+      alert("Erreur lors de la sauvegarde : " + saveError.message);
+      return;
     }
     
     setEditingExp(null);
-    fetchData();
+    await fetchData();
   };
 
   const handleRowClick = (exp: Expense) => {
