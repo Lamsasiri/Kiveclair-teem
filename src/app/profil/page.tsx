@@ -119,17 +119,19 @@ export default function ProfilPage() {
 
       if (dbError) throw dbError;
 
-      // 2. Envoyer le lien magique via Supabase Auth
-      const { error: authError } = await supabase.auth.signInWithOtp({
-        email: inviteEmail.toLowerCase().trim(),
-        options: {
-          emailRedirectTo: window.location.origin + '/profil',
-        }
-      });
+      // 2. Copier le lien de connexion dans le presse-papiers
+      const loginUrl = window.location.origin + '/login';
+      try {
+        await navigator.clipboard.writeText(loginUrl);
+      } catch { /* ignore clipboard errors */ }
 
-      if (authError) throw authError;
-
-      alert(`Invitation envoyée à ${inviteEmail} ! Un lien magique a été expédié par e-mail.`);
+      alert(
+        `✅ Invitation enregistrée pour ${inviteEmail} !\n\n` +
+        `Rôle attribué : ${roleToTitle[inviteRole] || "Membre"}\n\n` +
+        `Envoyez-lui ce lien de connexion :\n${loginUrl}\n\n` +
+        `(Le lien a été copié dans votre presse-papiers)\n\n` +
+        `Quand il/elle se connectera avec cet email, son profil sera créé automatiquement avec le bon rôle.`
+      );
       setInviteEmail("");
       
     } catch (err: unknown) {
