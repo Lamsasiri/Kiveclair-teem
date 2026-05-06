@@ -21,8 +21,8 @@ export default function ProfilPage() {
   // Paramètres persistés dans localStorage
   const [budgetAnnuel, setBudgetAnnuel] = useState("6530");
   const [fondsOp, setFondsOp] = useState("1165");
-  const [tresorerieBTC, setTresorerieBTC] = useState("0.084");
-  const [tresorerieUsdt, setTresorerieUsdt] = useState("240");
+  const [tresorerieBTC, setTresorerieBTC] = useState("0.04634");
+  const [tresorerieUsdt, setTresorerieUsdt] = useState("3600");
   const [remunerationPart] = useState("25");
   const [settingsSaved, setSettingsSaved] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");

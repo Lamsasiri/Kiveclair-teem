@@ -53,14 +53,14 @@ export default function FinancesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Solde depuis les paramètres (localStorage)
-  const [treasuryBTC, setTreasuryBTC] = useState(0.084);
-  const [treasuryUsdt, setTreasuryUsdt] = useState("240");
+  const [treasuryBTC, setTreasuryBTC] = useState(0.04634);
+  const [treasuryUsdt, setTreasuryUsdt] = useState("3600");
   const [fondsOp, setFondsOp] = useState("1165");
 
   useEffect(() => {
     void (async () => {
       const settings = await loadFinanceSettings(FINANCE_SETTING_KEYS);
-      setTreasuryBTC(parseFloat(settings.kiveclair_tresorerie_btc) || 0.084);
+      setTreasuryBTC(parseFloat(settings.kiveclair_tresorerie_btc) || 0.04634);
       setTreasuryUsdt(settings.kiveclair_tresorerie_usdt);
       setFondsOp(settings.kiveclair_fonds_op);
     })();

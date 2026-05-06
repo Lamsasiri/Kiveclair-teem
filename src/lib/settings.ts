@@ -12,7 +12,7 @@ export type FinanceSettingKey = (typeof FINANCE_SETTING_KEYS)[number];
 const FALLBACK_SETTINGS: Record<FinanceSettingKey, string> = {
   kiveclair_budget_annuel: "6530",
   kiveclair_fonds_op: "1165",
-  kiveclair_tresorerie_btc: "0.084",
+  kiveclair_tresorerie_btc: "0.04634",
   kiveclair_tresorerie_usdt: "240",
 };
 
