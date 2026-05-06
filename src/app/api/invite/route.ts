@@ -1,21 +1,26 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 
-// Client Admin avec la clé Service Role (côté serveur uniquement)
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } }
-);
+// Création paresseuse des clients pour éviter le crash au build
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Variables Supabase manquantes");
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
 
-// Client normal pour vérifier l'identité du caller
-const supabaseAuth = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+function getSupabaseAuth() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) throw new Error("Variables Supabase manquantes");
+  return createClient(url, key);
+}
 
 export async function POST(req: NextRequest) {
   try {
+    const supabaseAdmin = getSupabaseAdmin();
+    const supabaseAuth = getSupabaseAuth();
+
     // 1. Vérifier que l'appelant est authentifié (extraire le token Bearer)
     const authHeader = req.headers.get("authorization");
     if (!authHeader?.startsWith("Bearer ")) {
