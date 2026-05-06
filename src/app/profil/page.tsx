@@ -100,7 +100,6 @@ export default function ProfilPage() {
     setIsInviting(true);
     
     try {
-      // 1. Enregistrer l'invitation dans la base
       const roleToTitle: Record<string, string> = {
         stewart: "Direction Média",
         evan: "Lead Tech",
@@ -109,29 +108,29 @@ export default function ProfilPage() {
         inconnu: "Membre Actif"
       };
 
-      const { error: dbError } = await supabase
-        .from('invitations')
-        .upsert([{ 
-          email: inviteEmail.toLowerCase().trim(), 
+      // Récupérer le token de session pour l'authentification serveur
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Session expirée, reconnectez-vous.");
+
+      // Appeler l'API serveur qui envoie l'email via Supabase Admin
+      const res = await fetch("/api/invite", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          email: inviteEmail.toLowerCase().trim(),
           role: inviteRole,
           title: roleToTitle[inviteRole] || "Membre"
-        }], { onConflict: 'email' });
+        })
+      });
 
-      if (dbError) throw dbError;
+      const result = await res.json();
 
-      // 2. Copier le lien de connexion dans le presse-papiers
-      const loginUrl = window.location.origin + '/login';
-      try {
-        await navigator.clipboard.writeText(loginUrl);
-      } catch { /* ignore clipboard errors */ }
+      if (!res.ok) throw new Error(result.error || "Erreur serveur");
 
-      alert(
-        `✅ Invitation enregistrée pour ${inviteEmail} !\n\n` +
-        `Rôle attribué : ${roleToTitle[inviteRole] || "Membre"}\n\n` +
-        `Envoyez-lui ce lien de connexion :\n${loginUrl}\n\n` +
-        `(Le lien a été copié dans votre presse-papiers)\n\n` +
-        `Quand il/elle se connectera avec cet email, son profil sera créé automatiquement avec le bon rôle.`
-      );
+      alert(`✅ ${result.message}\n\nRôle attribué : ${roleToTitle[inviteRole] || "Membre"}`);
       setInviteEmail("");
       
     } catch (err: unknown) {
