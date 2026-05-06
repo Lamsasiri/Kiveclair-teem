@@ -62,6 +62,53 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, emailData });
     }
 
+    if (type === 'new_idea') {
+      const { titre, description, auteur } = data;
+
+      // 1. Récupérer tous les emails de l'équipe
+      const { data: team, error: teamError } = await supabaseAdmin
+        .from('profiles')
+        .select('email')
+        .neq('role', 'inconnu');
+
+      if (teamError || !team) {
+        return NextResponse.json({ error: "Équipe non trouvée" }, { status: 404 });
+      }
+
+      const emails = team.map(p => p.email);
+
+      // 2. Envoyer l'email groupé
+      const { data: emailData, error: emailError } = await resend.emails.send({
+        from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
+        to: emails,
+        subject: `💡 Nouvelle idée : ${titre}`,
+        html: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <h2 style="color: #0f172a; margin-top: 0;">Une nouvelle proposition vient de tomber !</h2>
+            <p style="color: #64748b; font-size: 16px; line-height: 1.6;">
+              <strong>${auteur}</strong> vient de poster une nouvelle idée dans la boîte à idées.
+            </p>
+            <div style="background-color: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3 style="margin-top: 0; color: #0f172a;">${titre}</h3>
+              <p style="color: #475569; font-size: 14px;">${description}</p>
+            </div>
+            <p style="color: #64748b; font-size: 14px;">Qu'en pensez-vous ? Venez en discuter sur le dashboard.</p>
+            <a href="https://teem.kiveclair.com/boite-a-idees" style="display: inline-block; background-color: #f59e0b; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Ouvrir la Boîte à Idées</a>
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 30px 0;" />
+            <p style="color: #94a3b8; font-size: 12px; text-align: center;">
+              Kiveclair ASBL — Kiveclair HQ Notifications
+            </p>
+          </div>
+        `,
+      });
+
+      if (emailError) {
+        return NextResponse.json({ error: emailError.message }, { status: 500 });
+      }
+
+      return NextResponse.json({ success: true, emailData });
+    }
+
     return NextResponse.json({ error: "Type de notification inconnu" }, { status: 400 });
 
   } catch (error: any) {

@@ -149,6 +149,25 @@ export default function BoiteAIdeesPage() {
       setTitre("");
       setDescription("");
       setIsNewIdeaModalOpen(false);
+      
+      // Notification Email
+      try {
+        await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'new_idea',
+            data: {
+              titre,
+              description,
+              auteur: currentUser.name
+            }
+          })
+        });
+      } catch (err) {
+        console.error("Erreur notification email:", err);
+      }
+
       fetchPropositions();
     } else if (isMissingTableError(error, "propositions")) {
       const { error: fallbackError } = await supabase.from('tasks').insert([{
