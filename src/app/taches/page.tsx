@@ -63,6 +63,27 @@ export default function TachesPage() {
         alert("Erreur lors de la création de la tâche : " + error.message);
         return;
       }
+      
+      // Notification Email
+      try {
+        await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'task_assigned',
+            data: {
+              titre: editingTask.titre,
+              responsable: editingTask.responsable,
+              detail: editingTask.detail,
+              deadline: editingTask.deadline,
+              assigne_par: currentUser.name
+            }
+          })
+        });
+      } catch (err) {
+        console.error("Erreur notification email:", err);
+      }
+
       fetchTasks();
     } else {
       // Update
