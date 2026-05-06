@@ -12,6 +12,7 @@ type Document = {
   file_name: string;
   visible_to: string[];
   created_at: string;
+  uploaded_by?: string;
 };
 
 const CATEGORIES = ["Statut", "Règlement", "Contrat", "Fiche de poste", "PV", "Autre"];
@@ -45,7 +46,7 @@ export default function DocumentsAdminPage() {
   }, []);
 
   useEffect(() => {
-    if (currentUser?.role === 'fenelon') {
+    if (currentUser) {
       queueMicrotask(() => {
         void fetchDocuments();
       });
@@ -54,15 +55,7 @@ export default function DocumentsAdminPage() {
 
   if (authLoading) return null;
   
-  // Sécurité : Uniquement Fénelon peut accéder
-  if (currentUser?.role !== 'fenelon') {
-    return (
-      <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--danger)' }}>
-        <h2>Accès refusé</h2>
-        <p>Cette page est réservée à l&apos;administration.</p>
-      </div>
-    );
-  }
+  // Note: Tous les membres peuvent accéder à cette page pour voir et ajouter des documents.
 
   const handleCheckboxChange = (role: string) => {
     if (role === 'all') {
@@ -197,9 +190,11 @@ export default function DocumentsAdminPage() {
                   <button onClick={() => handleDownload(doc.file_path)} className="btn btn-ghost" style={{ padding: '0.4rem 0.5rem', color: 'var(--info)', border: 'none' }}>
                     ⬇️
                   </button>
-                  <button onClick={() => handleDelete(doc.id, doc.file_path)} className="btn btn-ghost" style={{ padding: '0.4rem 0.5rem', color: 'var(--danger)', border: 'none' }}>
-                    🗑️
-                  </button>
+                  {(currentUser?.role === 'fenelon' || doc.uploaded_by === currentUser?.id) && (
+                    <button onClick={() => handleDelete(doc.id, doc.file_path)} className="btn btn-ghost" style={{ padding: '0.4rem 0.5rem', color: 'var(--danger)', border: 'none' }}>
+                      🗑️
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -248,24 +243,26 @@ export default function DocumentsAdminPage() {
                   <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginTop: '0.25rem', display: 'block' }}>Max 5 MB</span>
                 </div>
 
-                <div className="form-group">
-                  <label>Visibilité (Destinataires)</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem', background: 'var(--bg)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: visibleTo.includes('all') ? 600 : 400 }}>
-                      <input type="checkbox" checked={visibleTo.includes('all')} onChange={() => handleCheckboxChange('all')} />
-                      Toute l&apos;équipe (Document public interne)
-                    </label>
-                    <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '0.25rem 0' }} />
-                    <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Ou restreindre à :</span>
-                    
-                    {['fenelon', 'mosengo', 'stewart', 'gloire', 'evan'].map(role => (
-                      <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={visibleTo.includes(role)} onChange={() => handleCheckboxChange(role)} />
-                        <span style={{ textTransform: 'capitalize' }}>{role}</span>
+                {currentUser?.role === 'fenelon' && (
+                  <div className="form-group">
+                    <label>Visibilité (Destinataires)</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem', background: 'var(--bg)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: visibleTo.includes('all') ? 600 : 400 }}>
+                        <input type="checkbox" checked={visibleTo.includes('all')} onChange={() => handleCheckboxChange('all')} />
+                        Toute l&apos;équipe (Document public interne)
                       </label>
-                    ))}
+                      <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '0.25rem 0' }} />
+                      <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Ou restreindre à :</span>
+                      
+                      {['fenelon', 'mosengo', 'stewart', 'gloire', 'evan'].map(role => (
+                        <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={visibleTo.includes(role)} onChange={() => handleCheckboxChange(role)} />
+                          <span style={{ textTransform: 'capitalize' }}>{role}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
               </div>
               <div className="modal-footer">

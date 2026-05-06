@@ -232,7 +232,7 @@ BEGIN
     assigned_name := 'Fénelon LAMSASIRI';
     assigned_initials := 'FL';
     assigned_title := 'Directeur Général';
-  ELSIF new.email = 'mosengokam@gmail.com' THEN
+  ELSIF new.email = 'mosengokm@gmail.com' THEN
     assigned_role := 'mosengo';
     assigned_name := 'Mosengo KIHAMBAMBUKA';
     assigned_initials := 'MK';
@@ -391,8 +391,12 @@ CREATE POLICY "Documents: Lecture ciblée" ON public.documents
     )
   );
 
--- Seul Fénelon peut ajouter/modifier/supprimer des documents
-CREATE POLICY "Documents: CRUD admin" ON public.documents
+-- Tout le monde peut ajouter un document
+CREATE POLICY "Documents: Insertion" ON public.documents
+  FOR INSERT WITH CHECK (auth.role() = 'authenticated');
+
+-- Le créateur ou Fénelon peut modifier ou supprimer
+CREATE POLICY "Documents: UpdateDelete createur ou admin" ON public.documents
   FOR ALL USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+    uploaded_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
   );
