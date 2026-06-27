@@ -43,7 +43,7 @@ export default function LoginPage() {
     <div className="login-container animate-in">
       <div className="login-box">
         <div className="login-logo">
-          <div style={{ width: '48px', height: '48px', background: 'var(--accent)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '24px', margin: '0 auto 1rem' }}>K</div>
+          <img src="/logo.png" alt="Kiveclair Logo" style={{ height: '64px', width: 'auto', margin: '0 auto 1rem', display: 'block' }} />
           <h1 className="login-title">Application de Gestion Kiveclair</h1>
           <p className="login-subtitle">Kiveclair Teem</p>
         </div>

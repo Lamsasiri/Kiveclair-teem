@@ -271,6 +271,25 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
+-- Table: invitations (Invitations pour les membres de l'équipe)
+CREATE TABLE public.invitations (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  email text UNIQUE NOT NULL,
+  role text NOT NULL,
+  title text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Invitations: Lecture pour tous les authentifiés" 
+ON public.invitations FOR SELECT USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Invitations: Modification master fenelon" 
+ON public.invitations FOR ALL USING (
+  EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+);
+
 -- ==========================================
 -- NOUVELLES TABLES : PROPOSITIONS & COMMENTAIRES
 -- ==========================================

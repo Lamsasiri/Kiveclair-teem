@@ -13,8 +13,9 @@ export default function MobileHeader() {
 
   return (
     <header className="mobile-header">
-      <div className="mobile-logo">
-        Kiveclair <span>Teem</span>
+      <div className="mobile-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <img src="/logo.png" alt="Kiveclair Logo" style={{ height: '28px', width: 'auto' }} />
+        <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--primary)' }}>Teem</span>
       </div>
       
       <div className="mobile-actions">

@@ -2,13 +2,18 @@ import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) throw new Error("Clé API Resend manquante");
+  return new Resend(apiKey);
+}
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } }
-);
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Variables Supabase manquantes");
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
 
 export async function POST(req: Request) {
   try {
@@ -18,7 +23,7 @@ export async function POST(req: Request) {
       const { titre, responsable, detail, deadline, assigne_par } = data;
 
       // 1. Trouver l'email du responsable
-      const { data: profile, error: profileError } = await supabaseAdmin
+      const { data: profile, error: profileError } = await getSupabaseAdmin()
         .from('profiles')
         .select('email, name')
         .eq('name', responsable)
@@ -30,7 +35,7 @@ export async function POST(req: Request) {
       }
 
       // 2. Envoyer l'email
-      const { data: emailData, error: emailError } = await resend.emails.send({
+      const { data: emailData, error: emailError } = await getResend().emails.send({
         from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
         to: [profile.email],
         subject: `🚀 Nouvelle tâche : ${titre}`,
@@ -66,7 +71,7 @@ export async function POST(req: Request) {
       const { titre, description, auteur } = data;
 
       // 1. Récupérer tous les emails de l'équipe
-      const { data: team, error: teamError } = await supabaseAdmin
+      const { data: team, error: teamError } = await getSupabaseAdmin()
         .from('profiles')
         .select('email')
         .neq('role', 'inconnu');
@@ -78,7 +83,7 @@ export async function POST(req: Request) {
       const emails = team.map(p => p.email);
 
       // 2. Envoyer l'email groupé
-      const { data: emailData, error: emailError } = await resend.emails.send({
+      const { data: emailData, error: emailError } = await getResend().emails.send({
         from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
         to: emails,
         subject: `💡 Nouvelle idée : ${titre}`,

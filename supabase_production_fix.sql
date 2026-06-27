@@ -36,9 +36,18 @@ CREATE TABLE IF NOT EXISTS public.documents (
   created_at timestamptz DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS public.invitations (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  email text UNIQUE NOT NULL,
+  role text NOT NULL,
+  title text NOT NULL,
+  created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
 ALTER TABLE public.propositions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS propositions_created_by_idx ON public.propositions(created_by);
 CREATE INDEX IF NOT EXISTS propositions_created_at_idx ON public.propositions(created_at DESC);
@@ -46,6 +55,7 @@ CREATE INDEX IF NOT EXISTS comments_entity_idx ON public.comments(entity_type, e
 CREATE INDEX IF NOT EXISTS comments_created_by_idx ON public.comments(created_by);
 CREATE INDEX IF NOT EXISTS documents_uploaded_by_idx ON public.documents(uploaded_by);
 CREATE INDEX IF NOT EXISTS documents_created_at_idx ON public.documents(created_at DESC);
+CREATE INDEX IF NOT EXISTS invitations_email_idx ON public.invitations(email);
 
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('documents', 'documents', false)
@@ -182,6 +192,24 @@ BEGIN
     CREATE POLICY "Documents bucket: suppression authentifiée"
     ON storage.objects FOR DELETE USING (
       bucket_id = 'documents' AND auth.role() = 'authenticated'
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'invitations' AND policyname = 'Invitations: Lecture pour tous les authentifiés'
+  ) THEN
+    CREATE POLICY "Invitations: Lecture pour tous les authentifiés"
+    ON public.invitations FOR SELECT USING (auth.role() = 'authenticated');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'invitations' AND policyname = 'Invitations: Modification master fenelon'
+  ) THEN
+    CREATE POLICY "Invitations: Modification master fenelon"
+    ON public.invitations FOR ALL USING (
+      EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
     );
   END IF;
 END $$;

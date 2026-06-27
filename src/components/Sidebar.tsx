@@ -12,9 +12,9 @@ export default function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <div style={{ width: '24px', height: '24px', background: 'var(--accent)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '14px' }}>K</div>
-        Kiveclair Teem
+      <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <img src="/logo_white.png" alt="Kiveclair Logo" style={{ height: '32px', width: 'auto' }} />
+        <span style={{ fontSize: '1.2rem', fontWeight: 700 }}>Kiveclair Teem</span>
       </div>
       <div className="sidebar-subtitle">Espace de travail interne</div>
       
