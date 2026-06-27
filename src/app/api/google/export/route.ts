@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
 
     // 6. Rédiger le rapport grâce à Gemini
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const prompt = `
 Vous êtes l'assistant de direction de Kiveclair ASBL. 

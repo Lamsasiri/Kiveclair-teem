@@ -1118,52 +1118,68 @@ tbody tr:hover {
     background: var(--border);
   }
 
-  /* Mobile Floating Chat button */
-  .chat-fab {
-    display: flex;
+  /* Floating Chat Widget (Desktop & Mobile) */
+  .chat-widget-btn {
     position: fixed;
-    bottom: 80px; /* Au-dessus du bottom nav */
-    right: 20px;
-    width: 56px;
-    height: 56px;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
     background: var(--primary);
     color: white;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.3);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     cursor: pointer;
     z-index: 850;
-    transition: transform 0.2s, background-color 0.2s;
     border: none;
     outline: none;
+    transition: transform 0.2s, background-color 0.2s;
   }
   
-  .chat-fab:active {
-    transform: scale(0.9);
+  .chat-widget-btn:hover {
+    transform: scale(1.05);
+    background: #1e293b;
   }
   
-  .desktop-chat-container {
-    display: none !important;
+  .chat-widget-btn:active {
+    transform: scale(0.95);
   }
   
-  .mobile-chat-overlay {
+  .chat-widget-drawer {
     position: fixed;
     top: 0;
-    left: 0;
     right: 0;
     bottom: 0;
+    width: 420px;
     background: var(--surface);
+    box-shadow: -5px 0 30px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    animation: slideUpMobile 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
-}
-
-/* Default Chat FAB Hidden on Desktop */
-.chat-fab {
-  display: none;
+  
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  
+  @media (max-width: 768px) {
+    .chat-widget-btn {
+      bottom: 80px; /* Au-dessus du bottom nav */
+      right: 20px;
+      width: 56px;
+      height: 56px;
+      font-size: 1.5rem;
+    }
+    
+    .chat-widget-drawer {
+      width: 100%;
+    }
+  }
 }
 
