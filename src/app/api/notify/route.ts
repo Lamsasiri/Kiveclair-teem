@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
       // 2. Envoyer l'email
       const { data: emailData, error: emailError } = await getResend().emails.send({
-        from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
+        from: 'Kiveclair HQ <notifications@kiveclair.com>',
         to: [profile.email],
         subject: `🚀 Nouvelle tâche : ${titre}`,
         html: `
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
 
       // 2. Envoyer l'email groupé
       const { data: emailData, error: emailError } = await getResend().emails.send({
-        from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
+        from: 'Kiveclair HQ <notifications@kiveclair.com>',
         to: emails,
         subject: `💡 Nouvelle idée : ${titre}`,
         html: `

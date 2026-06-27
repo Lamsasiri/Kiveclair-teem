@@ -56,7 +56,7 @@ export async function POST(req: Request) {
     // 3. Envoyer le mail via Resend
     const resend = getResend();
     const { error: emailError } = await resend.emails.send({
-      from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
+      from: 'Kiveclair HQ <notifications@kiveclair.com>',
       to: [cleanEmail],
       subject: '🔑 Votre lien de connexion Kiveclair Teem',
       html: `
