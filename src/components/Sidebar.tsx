@@ -25,9 +25,11 @@ export default function Sidebar() {
         <Link href="/agenda" className={`nav-link ${pathname === '/agenda' ? 'active' : ''}`}>
           <span className="nav-icon">📅</span> Calendrier
         </Link>
-        <Link href="/finances" className={`nav-link ${pathname === '/finances' ? 'active' : ''}`}>
-          <span className="nav-icon">💰</span> Finances
-        </Link>
+        {currentUser?.role !== 'programme' && (
+          <Link href="/finances" className={`nav-link ${pathname === '/finances' ? 'active' : ''}`}>
+            <span className="nav-icon">💰</span> Finances
+          </Link>
+        )}
         <Link href="/taches" className={`nav-link ${pathname === '/taches' ? 'active' : ''}`}>
           <span className="nav-icon">✅</span> Tâches
         </Link>

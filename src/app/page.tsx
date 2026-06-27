@@ -109,6 +109,7 @@ export default function Home() {
   const [totalSpend, setTotalSpend] = useState(0);
   const [priorityTasks, setPriorityTasks] = useState<PriorityTask[]>([]);
   const [tasksError, setTasksError] = useState<string | null>(null);
+  const [doneEventsCount, setDoneEventsCount] = useState(0);
 
   const fetchLatestProposition = useCallback(async () => {
     if (!currentUser) return;
@@ -198,6 +199,8 @@ export default function Home() {
         return getEventSortValue(a as EventData) - getEventSortValue(b as EventData);
       });
 
+    const doneCount = (data || []).filter((event) => event.statut === 'done').length;
+    setDoneEventsCount(doneCount);
     setUpcomingEvents(candidates.slice(0, 4) as EventData[]);
   }, [currentUser]);
 
@@ -296,14 +299,25 @@ export default function Home() {
           )}
         </div>
 
-        <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
-          <p className="stat-label">Trésorerie Principale</p>
-          <p className="stat-value">${tresorerieAmount.toLocaleString('en-US')}</p>
-          <div className="progress-bar">
-            <div className="progress-fill accent" style={{ width: `${Math.min(100, budgetPercent)}%` }}></div>
+        {currentUser?.role === 'programme' ? (
+          <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
+            <p className="stat-label">Prestations Coordination</p>
+            <p className="stat-value">${(doneEventsCount * 50).toLocaleString('en-US')}</p>
+            <div className="progress-bar">
+              <div className="progress-fill success" style={{ width: '100%' }}></div>
+            </div>
+            <p className="stat-detail">{doneEventsCount} activités coordonnées ($50/act.)</p>
           </div>
-          <p className="stat-detail">{budgetPercent}% du budget annuel restant</p>
-        </div>
+        ) : (
+          <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
+            <p className="stat-label">Trésorerie Principale</p>
+            <p className="stat-value">${tresorerieAmount.toLocaleString('en-US')}</p>
+            <div className="progress-bar">
+              <div className="progress-fill accent" style={{ width: `${Math.min(100, budgetPercent)}%` }}></div>
+            </div>
+            <p className="stat-detail">{budgetPercent}% du budget annuel restant</p>
+          </div>
+        )}
 
         <div className="stat-card danger animate-in" style={{ animationDelay: '0.2s' }}>
           <p className="stat-label">Tâches urgentes</p>

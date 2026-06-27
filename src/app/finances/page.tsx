@@ -108,6 +108,16 @@ export default function FinancesPage() {
 
   if (authLoading) return null;
   if (!currentUser) return null;
+  if (currentUser.role === 'programme') {
+    return (
+      <div style={{ padding: '3rem 1.5rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
+        <h2 style={{ color: 'var(--danger)', marginBottom: '1rem' }}>Accès Non Autorisé</h2>
+        <p style={{ color: 'var(--secondary)' }}>
+          Désolé, votre rôle de coordination de programme ne vous permet pas de consulter la trésorerie ou les transactions globales de l&apos;ASBL.
+        </p>
+      </div>
+    );
+  }
 
   const isMiniAdmin = currentUser.role === 'fenelon' || currentUser.role === 'mosengo';
 

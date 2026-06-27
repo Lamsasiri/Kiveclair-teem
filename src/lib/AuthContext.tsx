@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { supabase } from "@/lib/supabase";
 import { useRouter, usePathname } from "next/navigation";
 
-export type UserRole = "fenelon" | "mosengo" | "stewart" | "evan" | "gloire" | "inconnu";
+export type UserRole = "fenelon" | "mosengo" | "stewart" | "evan" | "gloire" | "programme" | "inconnu";
 
 export type User = {
   id: string;

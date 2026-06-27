@@ -22,15 +22,20 @@ export default function LoginPage() {
     setMessage(null);
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: getEmailRedirectTo(),
+      const res = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({ email: email.toLowerCase().trim() }),
       });
 
-      if (error) throw error;
-      setMessage({ type: 'success', text: 'Un lien de connexion a été envoyé à votre adresse email.' });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Une erreur est survenue lors de l'envoi");
+      }
+
+      setMessage({ type: 'success', text: 'Un lien de connexion a été envoyé à votre adresse email via Resend.' });
     } catch (error: unknown) {
       const text = error instanceof Error ? error.message : 'Une erreur est survenue';
       setMessage({ type: 'error', text });

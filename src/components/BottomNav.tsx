@@ -23,17 +23,19 @@ export default function BottomNav() {
         <span>Agenda</span>
       </Link>
       
-      <Link href="/finances" className={`bottom-nav-item ${pathname === '/finances' ? 'active' : ''}`}>
-        <span className="icon">💰</span>
-        <span>Budget</span>
-      </Link>
+      {currentUser.role !== 'programme' && (
+        <Link href="/finances" className={`bottom-nav-item ${pathname === '/finances' ? 'active' : ''}`}>
+          <span className="icon">💰</span>
+          <span>Budget</span>
+        </Link>
+      )}
       
       <Link href="/taches" className={`bottom-nav-item ${pathname === '/taches' ? 'active' : ''}`}>
         <span className="icon">✅</span>
         <span>Tâches</span>
       </Link>
       
-      {currentUser.role === 'fenelon' && (
+      {(currentUser.role === 'fenelon' || currentUser.role === 'programme') && (
         <Link href="/documents" className={`bottom-nav-item ${pathname === '/documents' ? 'active' : ''}`}>
           <span className="icon">📄</span>
           <span>Docs</span>

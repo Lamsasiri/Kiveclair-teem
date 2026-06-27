@@ -105,6 +105,7 @@ export default function ProfilPage() {
         evan: "Lead Tech",
         mosengo: "Finance",
         gloire: "Partenariats",
+        programme: "Coordination Programme",
         inconnu: "Membre Actif"
       };
 
@@ -383,6 +384,7 @@ export default function ProfilPage() {
                     <option value="evan">Lead Tech</option>
                     <option value="mosengo">Finance</option>
                     <option value="gloire">Partenariats</option>
+                    <option value="programme">Coordination Programme</option>
                     <option value="inconnu">Membre Actif</option>
                   </select>
                 </div>
