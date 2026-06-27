@@ -35,8 +35,8 @@ export default function RootLayout({
               {children}
             </main>
             <BottomNav />
-            <ChatWidget />
           </div>
+          <ChatWidget />
         </ClientProvider>
       </body>
     </html>

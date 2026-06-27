@@ -37,10 +37,10 @@ export async function GET(req: NextRequest) {
 
     const gmail = google.gmail({ version: 'v1', auth: authClient });
 
-    // 3. Récupérer la liste des 5 derniers emails non lus
+    // 3. Récupérer la liste des 5 derniers emails de la boîte de réception
     const listResponse = await gmail.users.messages.list({
       userId: 'me',
-      q: 'label:UNREAD',
+      q: 'label:INBOX',
       maxResults: 5
     });
 

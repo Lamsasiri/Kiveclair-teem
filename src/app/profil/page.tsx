@@ -28,6 +28,7 @@ export default function ProfilPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("stewart");
   const [isInviting, setIsInviting] = useState(false);
+  const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
 
   // Charger les paramètres depuis localStorage au montage
   useEffect(() => {
@@ -98,6 +99,7 @@ export default function ProfilPage() {
   const handleInvite = async () => {
     if (!inviteEmail) return;
     setIsInviting(true);
+    setGeneratedInviteLink(null);
     
     try {
       const roleToTitle: Record<string, string> = {
@@ -131,8 +133,13 @@ export default function ProfilPage() {
 
       if (!res.ok) throw new Error(result.error || "Erreur serveur");
 
-      alert(`✅ ${result.message}\n\nRôle attribué : ${roleToTitle[inviteRole] || "Membre"}`);
-      setInviteEmail("");
+      if (result.actionLink) {
+        setGeneratedInviteLink(result.actionLink);
+        alert(`⚠️ L'invitation a été créée avec succès, mais l'envoi automatique de l'e-mail a échoué.\n\nCopiez le lien affiché en bleu sous le formulaire d'invitation pour l'envoyer manuellement.`);
+      } else {
+        alert(`✅ ${result.message}\n\nRôle attribué : ${roleToTitle[inviteRole] || "Membre"}`);
+        setInviteEmail("");
+      }
       
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";
@@ -388,7 +395,7 @@ export default function ProfilPage() {
                     <option value="inconnu">Membre Actif</option>
                   </select>
                 </div>
-                <button 
+                 <button 
                   className="btn btn-primary" 
                   style={{ padding: '0.75rem 1.5rem', height: '42px', width: '100%', justifyContent: 'center' }}
                   onClick={handleInvite}
@@ -396,6 +403,20 @@ export default function ProfilPage() {
                 >
                   {isInviting ? 'Envoi...' : 'Envoyer Invitation'}
                 </button>
+                {generatedInviteLink && (
+                  <div style={{ gridColumn: '1 / -1', marginTop: '1.25rem', padding: '1rem', background: 'var(--primary-light)', border: '1px solid var(--primary)', borderRadius: '8px', width: '100%' }}>
+                    <p style={{ fontWeight: 700, color: 'var(--primary)', margin: '0 0 0.5rem 0', fontSize: '0.85rem' }}>🔗 Lien d&apos;invitation généré :</p>
+                    <input 
+                      type="text" 
+                      readOnly 
+                      value={generatedInviteLink} 
+                      onClick={e => (e.target as HTMLInputElement).select()}
+                      className="form-input" 
+                      style={{ background: 'white', cursor: 'pointer', width: '100%' }} 
+                    />
+                    <p style={{ fontSize: '0.75rem', color: 'var(--secondary)', margin: '0.5rem 0 0 0' }}>Cliquez sur le champ pour sélectionner le lien, puis envoyez-le manuellement.</p>
+                  </div>
+                )}
               </div>
             </div>
           )}
