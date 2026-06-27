@@ -11,6 +11,7 @@ const TEAM = [
   { initials: "SM", name: "Stewart MUHINDO", role: "Direction Média & Programmation", color: "linear-gradient(135deg, #10b981, #14b8a6)" },
   { initials: "MK", name: "Mosengo KIHAMBAMBUKA", role: "Finance", color: "linear-gradient(135deg, #ef4444, #f97316)" },
   { initials: "EM", name: "Evan MUHINDO", role: "Lead Tech & Map BTC", color: "linear-gradient(135deg, #8b5cf6, #a855f7)" },
+  { initials: "SH", name: "Samson HANGI", role: "Coordination Programme", color: "linear-gradient(135deg, #ec4899, #f43f5e)" },
 ];
 
 type VaultItem = {
@@ -149,7 +150,8 @@ export default function EquipePage() {
         ))}
       </div>
 
-      <div className="card animate-in" style={{ animationDelay: '0.3s' }}>
+      {currentUser?.role !== 'programme' && (
+        <div className="card animate-in" style={{ animationDelay: '0.3s' }}>
         <div className="card-header" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '1rem' }}>
           <div>
             <span className="card-title">COFFRE-FORT PARTAGÉ</span>
@@ -228,9 +230,10 @@ export default function EquipePage() {
           </div>
         )}
       </div>
+      )}
 
       {/* Modal d'ajout de mot de passe (Fénelon & Gloire) */}
-      {isAddingVault && ['fenelon', 'gloire'].includes(currentUser.role) && (
+      {currentUser?.role !== 'programme' && isAddingVault && ['fenelon', 'gloire'].includes(currentUser.role) && (
         <div className="modal-overlay" onClick={() => setIsAddingVault(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
@@ -300,7 +303,7 @@ export default function EquipePage() {
       )}
 
       {/* Modal d'édition de mot de passe (Fénelon) */}
-      {editingVault && currentUser.role === 'fenelon' && (
+      {currentUser?.role !== 'programme' && editingVault && currentUser.role === 'fenelon' && (
         <div className="modal-overlay" onClick={() => setEditingVault(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
