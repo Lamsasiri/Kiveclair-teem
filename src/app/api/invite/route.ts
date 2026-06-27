@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { Resend } from "resend";
 
 // Création paresseuse des clients pour éviter le crash au build
 function getSupabaseAdmin() {
@@ -64,44 +65,81 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Erreur enregistrement invitation" }, { status: 500 });
     }
 
-    // 5. Envoyer l'email d'invitation via Supabase Auth Admin
+    // 5. Générer le lien d'invitation via Supabase Auth Admin
     const redirectTo = process.env.NEXT_PUBLIC_APP_URL || "https://teem.kiveclair.com";
+    
+    let actionLink = "";
+    let userId = "";
 
-    const { data: inviteData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      cleanEmail,
-      { redirectTo }
-    );
+    // Essayer de générer un lien d'invitation
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "invite",
+      email: cleanEmail,
+      options: { redirectTo }
+    });
 
-    if (inviteError) {
-      console.error("Erreur envoi invitation:", inviteError);
-      // Si l'utilisateur existe déjà dans auth, envoyer un magic link à la place
-      if (inviteError.message?.includes("already been registered") || inviteError.message?.includes("already exists")) {
-        const { error: otpError } = await supabaseAdmin.auth.admin.generateLink({
-          type: "magiclink",
-          email: cleanEmail,
-          options: { redirectTo }
-        });
+    if (linkError) {
+      console.log("generateLink invite error, trying magiclink fallback:", linkError.message);
+      // Si l'utilisateur existe déjà, on génère un lien de connexion (magiclink)
+      const { data: magicData, error: magicError } = await supabaseAdmin.auth.admin.generateLink({
+        type: "magiclink",
+        email: cleanEmail,
+        options: { redirectTo }
+      });
 
-        if (otpError) {
-          console.error("Erreur magic link:", otpError);
-          return NextResponse.json({ 
-            error: "Cet utilisateur existe déjà. Demandez-lui de se connecter via la page de login." 
-          }, { status: 409 });
-        }
-
-        return NextResponse.json({ 
-          success: true, 
-          message: `Un lien de connexion a été envoyé à ${cleanEmail}` 
-        });
+      if (magicError) {
+        console.error("Erreur génération lien fallback:", magicError);
+        return NextResponse.json({ error: magicError.message }, { status: 500 });
       }
 
-      return NextResponse.json({ error: inviteError.message }, { status: 500 });
+      actionLink = magicData?.properties?.action_link || "";
+      userId = magicData?.user?.id || "";
+    } else {
+      actionLink = linkData?.properties?.action_link || "";
+      userId = linkData?.user?.id || "";
+    }
+
+    if (!actionLink) {
+      return NextResponse.json({ error: "Impossible de générer le lien de connexion" }, { status: 500 });
+    }
+
+    // 6. Envoyer l'email d'invitation via Resend
+    const resendApiKey = process.env.RESEND_API_KEY;
+    if (!resendApiKey) {
+      return NextResponse.json({ error: "Configuration Resend manquante sur le serveur." }, { status: 500 });
+    }
+
+    const resend = new Resend(resendApiKey);
+    const { error: emailError } = await resend.emails.send({
+      from: "Kiveclair HQ <notifications@kiveclair.com>",
+      to: [cleanEmail],
+      subject: "Rejoignez l'équipe Kiveclair Teem",
+      html: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <h2 style="color: #1e3a8a; margin-top: 0;">Rejoignez l'équipe Kiveclair Teem !</h2>
+          <p>Bonjour,</p>
+          <p>Vous avez été invité à rejoindre l'espace interne de gestion <strong>Kiveclair Teem</strong> en tant que <strong>${title || "Membre"}</strong>.</p>
+          <p>Cliquez sur le bouton ci-dessous pour accepter l'invitation et vous connecter :</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${actionLink}" style="display: inline-block; background-color: #3b82f6; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold;">Accepter l'invitation</a>
+          </div>
+          <p style="font-size: 0.85rem; color: #64748b;">Si le bouton ne fonctionne pas, copiez-collez le lien suivant dans votre navigateur :</p>
+          <p style="font-size: 0.85rem; color: #3b82f6; word-break: break-all;">${actionLink}</p>
+          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+          <p style="font-size: 0.8rem; color: #94a3b8; text-align: center;">Kiveclair ASBL - Espace de direction</p>
+        </div>
+      `
+    });
+
+    if (emailError) {
+      console.error("Erreur envoi email Resend:", emailError);
+      return NextResponse.json({ error: "Erreur lors de l'envoi de l'email d'invitation." }, { status: 500 });
     }
 
     return NextResponse.json({ 
       success: true, 
       message: `Invitation envoyée avec succès à ${cleanEmail}`,
-      userId: inviteData?.user?.id 
+      userId
     });
 
   } catch (err) {
