@@ -4,6 +4,7 @@ import ClientProvider from "./ClientProvider";
 import Sidebar from "@/components/Sidebar";
 import BottomNav from "@/components/BottomNav";
 import MobileHeader from "@/components/TopNav";
+import ChatWidget from "@/components/ChatWidget";
 import type { Viewport } from 'next';
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({
               {children}
             </main>
             <BottomNav />
+            <ChatWidget />
           </div>
         </ClientProvider>
       </body>

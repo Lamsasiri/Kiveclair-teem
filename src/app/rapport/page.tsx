@@ -30,13 +30,7 @@ export default function RapportPage() {
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  // Gemini Chat
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    { sender: "gemini", text: "Bonjour ! Je suis l'assistant Gemini. Je peux vous aider à analyser les tâches en cours, lister les meetups, ou résumer vos prestations. Que puis-je faire pour vous aujourd'hui ?" }
-  ]);
-  const [userInput, setUserInput] = useState("");
-  const [sendingChat, setSendingChat] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+
 
   // 1. Vérifier si Google est connecté
   const checkGoogleConnection = useCallback(async () => {
@@ -154,41 +148,7 @@ export default function RapportPage() {
     }
   };
 
-  // 6. Envoyer un message au chatbot Gemini
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userInput.trim() || sendingChat) return;
 
-    const userText = userInput.trim();
-    setUserInput("");
-    setChatMessages(prev => [...prev, { sender: "user", text: userText }]);
-    setSendingChat(true);
-
-    try {
-      const session = await supabase.auth.getSession();
-      const token = session.data.session?.access_token;
-
-      const res = await fetch("/api/gemini/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ message: userText })
-      });
-      const data = await res.json();
-
-      if (data.success && data.reply) {
-        setChatMessages(prev => [...prev, { sender: "gemini", text: data.reply }]);
-      } else {
-        setChatMessages(prev => [...prev, { sender: "gemini", text: data.message || "Erreur de communication avec l'assistant." }]);
-      }
-    } catch (err: any) {
-      setChatMessages(prev => [...prev, { sender: "gemini", text: "Erreur réseau." }]);
-    } finally {
-      setSendingChat(false);
-    }
-  };
 
   if (!currentUser) return <div style={{ padding: "2rem", textAlign: "center" }}>Chargement...</div>;
 
@@ -335,95 +295,7 @@ export default function RapportPage() {
 
       </div>
 
-      {/* 🤖 Assistant Gemini - Bouton Flottant (Fixe sur le côté latéral droit) */}
-      <button 
-        className="chat-widget-btn" 
-        onClick={() => setChatOpen(!chatOpen)}
-        title="Discuter avec l'assistant Gemini"
-      >
-        💬
-      </button>
 
-      {/* Assistant Gemini - Tiroir Coulissant Latéral */}
-      {chatOpen && (
-        <div className="chat-widget-drawer">
-          {/* Header du Chat */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem 1.25rem", borderBottom: "1px solid var(--border-light)", background: "var(--primary)", color: "white" }}>
-            <div>
-              <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <span>🤖</span> Assistant Gemini
-              </h3>
-              <span style={{ fontSize: "0.7rem", opacity: 0.8 }}>Kiveclair Teem AI (Gemini 2.5 Flash)</span>
-            </div>
-            <button 
-              onClick={() => setChatOpen(false)} 
-              style={{ background: "none", border: "none", fontSize: "1.75rem", color: "white", cursor: "pointer", padding: "0.25rem", lineHeight: 1 }}
-            >
-              ×
-            </button>
-          </div>
-          
-          {/* Messages */}
-          <div style={{ flexGrow: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem", padding: "1.25rem", background: "#f8fafc" }}>
-            {chatMessages.map((msg, i) => (
-              <div 
-                key={i} 
-                style={{ 
-                  alignSelf: msg.sender === "user" ? "flex-end" : "flex-start",
-                  backgroundColor: msg.sender === "user" ? "var(--primary)" : "var(--surface)",
-                  color: msg.sender === "user" ? "white" : "var(--primary)",
-                  padding: "0.85rem 1.15rem",
-                  borderRadius: msg.sender === "user" ? "16px 16px 2px 16px" : "16px 16px 16px 2px",
-                  maxWidth: "85%",
-                  fontSize: "0.88rem",
-                  lineHeight: "1.5",
-                  whiteSpace: "pre-wrap",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                  border: msg.sender === "user" ? "none" : "1px solid var(--border-light)"
-                }}
-              >
-                {msg.text}
-              </div>
-            ))}
-            {sendingChat && (
-              <div style={{ alignSelf: "flex-start", backgroundColor: "var(--surface)", color: "var(--secondary)", padding: "0.85rem 1.15rem", borderRadius: "16px 16px 16px 2px", fontSize: "0.88rem", boxShadow: "0 2px 6px rgba(0,0,0,0.04)", border: "1px solid var(--border-light)" }}>
-                Gemini réfléchit... ⏳
-              </div>
-            )}
-          </div>
-
-          {/* Formulaire d'envoi */}
-          <form 
-            onSubmit={handleSendMessage} 
-            style={{ 
-              display: "flex", 
-              gap: "0.5rem", 
-              padding: "1rem 1.25rem", 
-              borderTop: "1px solid var(--border-light)", 
-              background: "var(--surface)", 
-              paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" 
-            }}
-          >
-            <input 
-              type="text" 
-              value={userInput}
-              onChange={e => setUserInput(e.target.value)}
-              placeholder="Écrivez un message..."
-              className="form-input"
-              style={{ flexGrow: 1, borderRadius: "24px", paddingLeft: "1.25rem" }}
-              disabled={sendingChat}
-            />
-            <button 
-              type="submit" 
-              className="btn btn-primary" 
-              style={{ borderRadius: "24px", padding: "0 1.25rem" }} 
-              disabled={sendingChat || !userInput.trim()}
-            >
-              Envoyer
-            </button>
-          </form>
-        </div>
-      )}
 
     </div>
   );
