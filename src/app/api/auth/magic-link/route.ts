@@ -17,7 +17,7 @@ function getSupabaseAdmin() {
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json();
+    const { email, bypassCode } = await req.json();
     if (!email) {
       return NextResponse.json({ error: "Email requis" }, { status: 400 });
     }
@@ -47,7 +47,13 @@ export async function POST(req: Request) {
 
     const loginLink = data.properties.action_link;
 
-    // 2. Envoyer le mail via Resend
+    // 2. Si le code de secours est correct, bypasser l'envoi d'e-mail et renvoyer directement le lien
+    const envBypassCode = process.env.BYPASS_CODE || "KiveclairHQ2026!";
+    if (bypassCode && bypassCode.trim() === envBypassCode) {
+      return NextResponse.json({ success: true, redirectUrl: loginLink });
+    }
+
+    // 3. Envoyer le mail via Resend
     const resend = getResend();
     const { error: emailError } = await resend.emails.send({
       from: 'Kiveclair HQ <notifications@teem.kiveclair.com>',
@@ -78,7 +84,7 @@ export async function POST(req: Request) {
 
     if (emailError) {
       console.error("Erreur envoi email Resend:", emailError);
-      return NextResponse.json({ error: "Erreur lors de l'envoi de l'e-mail par Resend" }, { status: 500 });
+      return NextResponse.json({ error: `Erreur Resend : ${emailError.message}` }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: "Lien de connexion envoyé via Resend !" });
