@@ -46,6 +46,11 @@ export default function BottomNav() {
         <span className="icon">💡</span>
         <span>Idées</span>
       </Link>
+      
+      <Link href="/rapport" className={`bottom-nav-item ${pathname === '/rapport' ? 'active' : ''}`}>
+        <span className="icon">📈</span>
+        <span>Rapports</span>
+      </Link>
     </nav>
   );
 }
