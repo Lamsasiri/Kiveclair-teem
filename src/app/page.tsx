@@ -302,11 +302,11 @@ export default function Home() {
         {currentUser?.role === 'programme' ? (
           <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>
             <p className="stat-label">Prestations Coordination</p>
-            <p className="stat-value">${(doneEventsCount * 50).toLocaleString('en-US')}</p>
+            <p className="stat-value">${(doneEventsCount * 15).toLocaleString('en-US')}</p>
             <div className="progress-bar">
               <div className="progress-fill success" style={{ width: '100%' }}></div>
             </div>
-            <p className="stat-detail">{doneEventsCount} activités coordonnées ($50/act.)</p>
+            <p className="stat-detail">{doneEventsCount} activités coordonnées ($15/act.)</p>
           </div>
         ) : (
           <div className="stat-card success animate-in" style={{ animationDelay: '0.1s' }}>

@@ -116,13 +116,13 @@ CREATE POLICY "Tâches: Insertion pour tous"
 ON public.tasks FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 CREATE POLICY "Tâches: Modification propriétaire ou fenelon" 
 ON public.tasks FOR UPDATE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 ) WITH CHECK (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 CREATE POLICY "Tâches: Suppression propriétaire ou fenelon" 
 ON public.tasks FOR DELETE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 
 -- Événements (Agenda) : Tout le monde peut lire.
@@ -252,6 +252,11 @@ BEGIN
     assigned_name := 'Evan MUHINDO';
     assigned_initials := 'EM';
     assigned_title := 'Lead Tech';
+  ELSIF new.email = 'samsonhangi@gmail.com' OR new.email = 'samsonhangi20@gmail.com' THEN
+    assigned_role := 'programme';
+    assigned_name := 'Samson HANGI';
+    assigned_initials := 'SH';
+    assigned_title := 'Coordination Programme';
   ELSE
     assigned_role := 'inconnu';
     assigned_name := 'Membre';
@@ -326,13 +331,13 @@ CREATE POLICY "Propositions: Insertion pour tous"
 ON public.propositions FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 CREATE POLICY "Propositions: Modification propriétaire ou fenelon" 
 ON public.propositions FOR UPDATE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 ) WITH CHECK (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 CREATE POLICY "Propositions: Suppression propriétaire ou fenelon" 
 ON public.propositions FOR DELETE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 
 -- Comments : lecture et création pour tous les authentifiés, suppression réservée au créateur ou à Fénelon
@@ -342,13 +347,13 @@ CREATE POLICY "Comments: Insertion pour tous"
 ON public.comments FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 CREATE POLICY "Comments: Modification propriétaire ou fenelon" 
 ON public.comments FOR UPDATE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 ) WITH CHECK (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 CREATE POLICY "Comments: Suppression propriétaire ou fenelon" 
 ON public.comments FOR DELETE USING (
-  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
+  created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
 );
 
 -- Table: signed_documents (Documents signés)

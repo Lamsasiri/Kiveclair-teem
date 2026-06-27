@@ -79,27 +79,20 @@ BEGIN
     ON public.propositions FOR INSERT WITH CHECK (auth.role() = 'authenticated');
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'propositions' AND policyname = 'Propositions: Modification propriétaire ou fenelon'
-  ) THEN
-    CREATE POLICY "Propositions: Modification propriétaire ou fenelon"
-    ON public.propositions FOR UPDATE USING (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    ) WITH CHECK (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    );
-  END IF;
+  -- Dropper d'abord les règles existantes pour s'assurer qu'elles sont recréées avec le rôle 'programme'
+  DROP POLICY IF EXISTS "Propositions: Modification propriétaire ou fenelon" ON public.propositions;
+  CREATE POLICY "Propositions: Modification propriétaire ou fenelon"
+  ON public.propositions FOR UPDATE USING (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  ) WITH CHECK (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  );
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'propositions' AND policyname = 'Propositions: Suppression propriétaire ou fenelon'
-  ) THEN
-    CREATE POLICY "Propositions: Suppression propriétaire ou fenelon"
-    ON public.propositions FOR DELETE USING (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    );
-  END IF;
+  DROP POLICY IF EXISTS "Propositions: Suppression propriétaire ou fenelon" ON public.propositions;
+  CREATE POLICY "Propositions: Suppression propriétaire ou fenelon"
+  ON public.propositions FOR DELETE USING (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  );
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
@@ -117,27 +110,19 @@ BEGIN
     ON public.comments FOR INSERT WITH CHECK (auth.role() = 'authenticated');
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'comments' AND policyname = 'Comments: Modification propriétaire ou fenelon'
-  ) THEN
-    CREATE POLICY "Comments: Modification propriétaire ou fenelon"
-    ON public.comments FOR UPDATE USING (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    ) WITH CHECK (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    );
-  END IF;
+  DROP POLICY IF EXISTS "Comments: Modification propriétaire ou fenelon" ON public.comments;
+  CREATE POLICY "Comments: Modification propriétaire ou fenelon"
+  ON public.comments FOR UPDATE USING (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  ) WITH CHECK (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  );
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-    WHERE schemaname = 'public' AND tablename = 'comments' AND policyname = 'Comments: Suppression propriétaire ou fenelon'
-  ) THEN
-    CREATE POLICY "Comments: Suppression propriétaire ou fenelon"
-    ON public.comments FOR DELETE USING (
-      created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'fenelon')
-    );
-  END IF;
+  DROP POLICY IF EXISTS "Comments: Suppression propriétaire ou fenelon" ON public.comments;
+  CREATE POLICY "Comments: Suppression propriétaire ou fenelon"
+  ON public.comments FOR DELETE USING (
+    created_by = auth.uid() OR EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('fenelon', 'programme'))
+  );
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies

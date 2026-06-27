@@ -265,7 +265,7 @@ export default function BoiteAIdeesPage() {
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                      {(currentUser?.role === 'fenelon' || prop.created_by === currentUser?.id) && (
+                      {(currentUser?.role === 'fenelon' || currentUser?.role === 'programme' || prop.created_by === currentUser?.id) && (
                         <button 
                           onClick={(e) => { e.stopPropagation(); handleDelete(prop.id); }}
                           style={{ background: 'transparent', border: 'none', color: 'var(--danger)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}

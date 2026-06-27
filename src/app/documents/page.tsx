@@ -254,7 +254,7 @@ export default function DocumentsAdminPage() {
                       <hr style={{ border: 'none', borderTop: '1px solid var(--border-light)', margin: '0.25rem 0' }} />
                       <span style={{ fontSize: '0.75rem', color: 'var(--secondary)', marginBottom: '0.25rem' }}>Ou restreindre à :</span>
                       
-                      {['fenelon', 'mosengo', 'stewart', 'gloire', 'evan'].map(role => (
+                      {['fenelon', 'mosengo', 'stewart', 'gloire', 'evan', 'programme'].map(role => (
                         <label key={role} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
                           <input type="checkbox" checked={visibleTo.includes(role)} onChange={() => handleCheckboxChange(role)} />
                           <span style={{ textTransform: 'capitalize' }}>{role}</span>

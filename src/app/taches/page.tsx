@@ -109,11 +109,11 @@ export default function TachesPage() {
         key={task.id}
         className={`kanban-card ${priorityClass}`}
         onClick={() => {
-          if (currentUser?.role === 'fenelon' || task.created_by === currentUser?.id) {
+          if (currentUser?.role === 'fenelon' || currentUser?.role === 'programme' || task.created_by === currentUser?.id) {
             setEditingTask(task);
           }
         }}
-        title={(currentUser?.role === 'fenelon' || task.created_by === currentUser?.id) ? "Cliquez pour modifier" : "Lecture seule"}
+        title={(currentUser?.role === 'fenelon' || currentUser?.role === 'programme' || task.created_by === currentUser?.id) ? "Cliquez pour modifier" : "Lecture seule"}
       >
         <h4 style={{ textDecoration: task.statut === "done" ? 'line-through' : undefined }}>
           {task.titre}
@@ -208,6 +208,7 @@ export default function TachesPage() {
                       <option>Stewart</option>
                       <option>Mosengo</option>
                       <option>Evan</option>
+                      <option>Samson</option>
                       <option>Équipe</option>
                     </select>
                   </div>
@@ -242,7 +243,7 @@ export default function TachesPage() {
                 </div>
               </div>
               <div className="modal-footer">
-                {editingTask.id !== "new" && (currentUser?.role === 'fenelon' || editingTask.created_by === currentUser?.id) && (
+                {editingTask.id !== "new" && (currentUser?.role === 'fenelon' || currentUser?.role === 'programme' || editingTask.created_by === currentUser?.id) && (
                   <button type="button" className="btn btn-ghost" style={{ color: 'var(--danger)' }} onClick={async () => {
                     if (confirm("Supprimer cette tâche ?")) {
                       const { error } = await supabase.from('tasks').delete().eq('id', editingTask.id);
