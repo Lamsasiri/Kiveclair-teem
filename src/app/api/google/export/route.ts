@@ -63,12 +63,12 @@ export async function POST(req: NextRequest) {
     if (reportType === 'activity') {
       const { data: events } = await supabaseAdmin
         .from('events')
-        .select('*')
-        .eq('status', 'done')
-        .order('date', { ascending: false });
+        .select('sujet, date_str, lieu, pole, statut, intervenant')
+        .eq('statut', 'done')
+        .order('created_at', { ascending: false });
 
       dataCtx = events && events.length > 0
-        ? events.map(e => `- Activité: "${e.title}" le ${e.date} | Coût/Coordination: 15 USD | Description: ${e.description || 'Aucune'}`).join('\n')
+        ? events.map(e => `- Activité: "${e.sujet}" le ${e.date_str} (Lieu: ${e.lieu || 'Non spécifié'}) | Coût/Coordination: 15 USD | Intervenant: ${e.intervenant || 'Aucun'}`).join('\n')
         : "Aucune activité coordonnée et finalisée.";
     } else {
       const { data: transactions } = await supabaseAdmin

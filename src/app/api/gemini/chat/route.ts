@@ -54,8 +54,8 @@ export async function POST(req: NextRequest) {
     // Récupérer les prochains meetups
     const { data: events } = await supabaseAdmin
       .from('events')
-      .select('title, description, date, status')
-      .neq('status', 'done')
+      .select('sujet, pole, date_str, lieu, statut, intervenant')
+      .neq('statut', 'done')
       .limit(10);
 
     // Formater le contexte pour l'injection
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       : "Aucune tâche active.";
 
     const eventsCtx = events && events.length > 0
-      ? events.map(e => `- Meetup/Activité: "${e.title}" | Date: ${e.date} | Description: ${e.description || 'Aucune'}`).join('\n')
+      ? events.map(e => `- Meetup/Activité: "${e.sujet}" | Date: ${e.date_str} | Lieu: ${e.lieu || 'Non spécifié'} | Pôle: ${e.pole} | Intervenant: ${e.intervenant || 'Aucun'}`).join('\n')
       : "Aucun meetup à venir.";
 
     const systemInstruction = `

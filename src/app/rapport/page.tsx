@@ -25,7 +25,7 @@ export default function RapportPage() {
   const [loadingEmails, setLoadingEmails] = useState(false);
 
   // Génération de rapport
-  const [reportType, setReportType] = useState<"activity" | "finance">("activity");
+  const [reportType, setReportType] = useState<"activity" | "finance">("finance");
   const [exporting, setExporting] = useState<string | null>(null); // 'docs' | 'sheets' | 'slides'
   const [exportUrl, setExportUrl] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -36,6 +36,7 @@ export default function RapportPage() {
   ]);
   const [userInput, setUserInput] = useState("");
   const [sendingChat, setSendingChat] = useState(false);
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
 
   // 1. Vérifier si Google est connecté
   const checkGoogleConnection = useCallback(async () => {
@@ -88,6 +89,9 @@ export default function RapportPage() {
     queueMicrotask(() => {
       void checkGoogleConnection();
     });
+    if (currentUser) {
+      setReportType(currentUser.role === "programme" ? "activity" : "finance");
+    }
   }, [currentUser, checkGoogleConnection]);
 
   // 3. Connecter le compte Google
@@ -238,31 +242,11 @@ export default function RapportPage() {
             <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem", color: "var(--primary)" }}>📊 Générer un Rapport</h3>
             
             <div className="form-group" style={{ marginBottom: "1.5rem" }}>
-              <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 600 }}>Type de rapport</label>
-              <div style={{ display: "flex", gap: "1rem" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", fontSize: "0.9rem" }}>
-                  <input 
-                    type="radio" 
-                    name="reportType" 
-                    value="activity" 
-                    checked={reportType === "activity"} 
-                    onChange={() => setReportType("activity")} 
-                  />
-                  Prestations Activités ($15/act.)
-                </label>
-
-                {currentUser.role !== "programme" && (
-                  <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", fontSize: "0.9rem" }}>
-                    <input 
-                      type="radio" 
-                      name="reportType" 
-                      value="finance" 
-                      checked={reportType === "finance"} 
-                      onChange={() => setReportType("finance")} 
-                    />
-                    Flux Trésorerie & Finances
-                  </label>
-                )}
+              <label style={{ display: "block", marginBottom: "0.25rem", fontWeight: 600 }}>Type de rapport</label>
+              <div style={{ padding: "0.5rem 0.75rem", borderRadius: "8px", background: "var(--border-light)", fontSize: "0.9rem", fontWeight: 600, color: "var(--primary)" }}>
+                {currentUser.role === "programme" 
+                  ? "Prestations & Activités Coordonnées ($15 / activité)" 
+                  : "Analyse Financière & Flux de Trésorerie"}
               </div>
             </div>
 
@@ -349,54 +333,149 @@ export default function RapportPage() {
           )}
         </div>
 
-        {/* Colonne Droite : Chatbot Gemini */}
-        <div className="card animate-in" style={{ display: "flex", flexDirection: "column", height: "600px" }}>
-          <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "1rem", color: "var(--primary)" }}>🤖 Assistant Kiveclair Gemini</h3>
+        {/* Assistant Gemini - Version Bureau (Masqué sur mobile via .desktop-chat-container) */}
+        <div className="card animate-in desktop-chat-container" style={{ display: "flex", flexDirection: "column", height: "600px", border: "1px solid var(--border)", boxShadow: "var(--shadow-md)" }}>
+          <div style={{ paddingBottom: "1rem", borderBottom: "1px solid var(--border-light)", marginBottom: "1rem" }}>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, color: "var(--primary)", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span>🤖</span> Assistant Kiveclair Gemini
+            </h3>
+            <p style={{ fontSize: "0.8rem", color: "var(--secondary)", margin: "0.25rem 0 0 0" }}>Propulsé par Gemini 1.5 Flash</p>
+          </div>
           
-          <div style={{ flexGrow: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem", padding: "0.5rem", marginBottom: "1rem", border: "1px solid var(--border-light)", borderRadius: "8px", background: "#fafafa" }}>
+          <div style={{ flexGrow: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "1.25rem", padding: "0.5rem", marginBottom: "1rem", background: "var(--surface)" }}>
             {chatMessages.map((msg, i) => (
               <div 
                 key={i} 
                 style={{ 
                   alignSelf: msg.sender === "user" ? "flex-end" : "flex-start",
-                  backgroundColor: msg.sender === "user" ? "#0f172a" : "#f1f5f9",
+                  backgroundColor: msg.sender === "user" ? "var(--primary)" : "var(--border-light)",
                   color: msg.sender === "user" ? "white" : "var(--primary)",
-                  padding: "0.75rem 1rem",
-                  borderRadius: "12px",
-                  maxWidth: "85%",
-                  fontSize: "0.85rem",
+                  padding: "0.85rem 1.25rem",
+                  borderRadius: msg.sender === "user" ? "18px 18px 2px 18px" : "18px 18px 18px 2px",
+                  maxWidth: "80%",
+                  fontSize: "0.9rem",
                   lineHeight: "1.5",
                   whiteSpace: "pre-wrap",
-                  boxShadow: "0 2px 4px rgba(0,0,0,0.02)"
+                  boxShadow: "0 2px 5px rgba(0,0,0,0.03)"
                 }}
               >
                 {msg.text}
               </div>
             ))}
             {sendingChat && (
-              <div style={{ alignSelf: "flex-start", backgroundColor: "#f1f5f9", color: "var(--secondary)", padding: "0.75rem 1rem", borderRadius: "12px", fontSize: "0.85rem" }}>
+              <div style={{ alignSelf: "flex-start", backgroundColor: "var(--border-light)", color: "var(--secondary)", padding: "0.85rem 1.25rem", borderRadius: "18px 18px 18px 2px", fontSize: "0.9rem", boxShadow: "0 2px 5px rgba(0,0,0,0.03)" }}>
                 Gemini réfléchit... ⏳
               </div>
             )}
           </div>
 
-          <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.5rem" }}>
+          <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "0.5rem", borderTop: "1px solid var(--border-light)", paddingTop: "1rem" }}>
             <input 
               type="text" 
               value={userInput}
               onChange={e => setUserInput(e.target.value)}
               placeholder="Posez une question sur vos tâches ou meetups..."
               className="form-input"
-              style={{ flexGrow: 1 }}
+              style={{ flexGrow: 1, borderRadius: "24px", paddingLeft: "1.25rem" }}
               disabled={sendingChat}
             />
-            <button type="submit" className="btn btn-primary" disabled={sendingChat || !userInput.trim()}>
+            <button type="submit" className="btn btn-primary" style={{ borderRadius: "24px", padding: "0 1.5rem" }} disabled={sendingChat || !userInput.trim()}>
               Envoyer
             </button>
           </form>
         </div>
 
       </div>
+
+      {/* 🤖 Assistant Gemini - Version Mobile (Bouton Flottant & Chat Overlay) */}
+      <button 
+        className="chat-fab" 
+        onClick={() => setMobileChatOpen(true)}
+        title="Ouvrir l'assistant IA"
+      >
+        💬
+      </button>
+
+      {mobileChatOpen && (
+        <div className="mobile-chat-overlay">
+          {/* Header du Chat */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1rem 1.25rem", borderBottom: "1px solid var(--border-light)", background: "var(--primary)", color: "white" }}>
+            <div>
+              <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span>🤖</span> Assistant Gemini
+              </h3>
+              <span style={{ fontSize: "0.7rem", opacity: 0.8 }}>Kiveclair Teem AI</span>
+            </div>
+            <button 
+              onClick={() => setMobileChatOpen(false)} 
+              style={{ background: "none", border: "none", fontSize: "1.75rem", color: "white", cursor: "pointer", padding: "0.25rem", lineHeight: 1 }}
+            >
+              ×
+            </button>
+          </div>
+          
+          {/* Messages */}
+          <div style={{ flexGrow: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "1rem", padding: "1.25rem", background: "#f8fafc" }}>
+            {chatMessages.map((msg, i) => (
+              <div 
+                key={i} 
+                style={{ 
+                  alignSelf: msg.sender === "user" ? "flex-end" : "flex-start",
+                  backgroundColor: msg.sender === "user" ? "var(--primary)" : "var(--surface)",
+                  color: msg.sender === "user" ? "white" : "var(--primary)",
+                  padding: "0.85rem 1.15rem",
+                  borderRadius: msg.sender === "user" ? "16px 16px 2px 16px" : "16px 16px 16px 2px",
+                  maxWidth: "85%",
+                  fontSize: "0.88rem",
+                  lineHeight: "1.5",
+                  whiteSpace: "pre-wrap",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
+                  border: msg.sender === "user" ? "none" : "1px solid var(--border-light)"
+                }}
+              >
+                {msg.text}
+              </div>
+            ))}
+            {sendingChat && (
+              <div style={{ alignSelf: "flex-start", backgroundColor: "var(--surface)", color: "var(--secondary)", padding: "0.85rem 1.15rem", borderRadius: "16px 16px 16px 2px", fontSize: "0.88rem", boxShadow: "0 2px 6px rgba(0,0,0,0.04)", border: "1px solid var(--border-light)" }}>
+                Gemini réfléchit... ⏳
+              </div>
+            )}
+          </div>
+
+          {/* Formulaire d'envoi */}
+          <form 
+            onSubmit={handleSendMessage} 
+            style={{ 
+              display: "flex", 
+              gap: "0.5rem", 
+              padding: "1rem 1.25rem", 
+              borderTop: "1px solid var(--border-light)", 
+              background: "var(--surface)", 
+              paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" 
+            }}
+          >
+            <input 
+              type="text" 
+              value={userInput}
+              onChange={e => setUserInput(e.target.value)}
+              placeholder="Écrivez un message..."
+              className="form-input"
+              style={{ flexGrow: 1, borderRadius: "24px", paddingLeft: "1.25rem" }}
+              disabled={sendingChat}
+            />
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ borderRadius: "24px", padding: "0 1.25rem" }} 
+              disabled={sendingChat || !userInput.trim()}
+            >
+              Envoyer
+            </button>
+          </form>
+        </div>
+      )}
+
     </div>
   );
 }
